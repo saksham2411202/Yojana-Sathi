@@ -32,6 +32,9 @@ export interface SchemeSummary {
   benefit_summary: string;
   source_url?: string | null;
   last_verified?: string | null;
+  freshness?: "fresh" | "ok" | "stale" | string;
+  benefit_amount_yearly?: number | null;
+  benefit_amount_verified?: boolean;
 }
 
 export interface MatchesData {
@@ -59,6 +62,9 @@ export interface SchemeDetailData {
   eligibility_summary?: string | null;
   documents_note?: string | null;
   last_verified?: string | null;
+  freshness?: "fresh" | "ok" | "stale" | string;
+  benefit_amount_yearly?: number | null;
+  benefit_amount_verified?: boolean;
   is_active: boolean;
   is_sample?: boolean;
   criteria?: string[];
@@ -76,6 +82,9 @@ export interface SchemeCatalogItem {
   source_url?: string | null;
   apply_url?: string | null;
   last_verified?: string | null;
+  freshness?: "fresh" | "ok" | "stale" | string;
+  benefit_amount_yearly?: number | null;
+  benefit_amount_verified?: boolean;
 }
 
 export interface SchemeCatalogListResponse {
@@ -256,6 +265,8 @@ export interface GuideListItemData {
   slug: string;
   title: string;
   summary: string;
+  audience_tags?: string[];
+  department?: string | null;
   official_url?: string | null;
   last_verified?: string | null;
   is_sample: boolean;
@@ -280,6 +291,13 @@ export interface GuideDetailData {
   summary: string;
   steps: GuideStepData[];
   documents: GuideDocData[];
+  benefits?: string[];
+  eligibility?: string[];
+  rejection_reasons?: string[];
+  audience_tags?: string[];
+  department?: string | null;
+  faq_ids?: number[];
+  related_faqs?: FAQItemData[];
   official_url?: string | null;
   last_verified?: string | null;
   is_sample: boolean;
@@ -291,6 +309,35 @@ export interface FAQItemData {
   answer: string;
   category: string;
   is_sample: boolean;
+}
+
+export interface MissedBenefitsData {
+  eligible_count: number;
+  total_yearly_amount: number;
+  excluded_count: number;
+}
+
+export interface NearMissData {
+  field: string;
+  rule_text: string | Record<string, string>;
+  gap?: number | null;
+  age_years?: number | null;
+  gap_text?: string | Record<string, string> | null;
+  scheme_id?: number | null;
+  scheme_name?: string | null;
+}
+
+export interface SessionInsightsData {
+  missed_benefits: MissedBenefitsData;
+  near_misses: NearMissData[];
+  scheme_freshness: Record<number, string>;
+}
+
+export async function fetchSessionInsights(
+  sessionId: string,
+  lang = "en"
+): Promise<SessionInsightsData> {
+  return request<SessionInsightsData>(`/sessions/${encodeURIComponent(sessionId)}/insights?lang=${encodeURIComponent(lang)}`);
 }
 
 export async function fetchGuides(lang = "en"): Promise<GuideListItemData[]> {

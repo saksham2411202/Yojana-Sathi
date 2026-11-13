@@ -14,6 +14,10 @@ import {
   User,
   Users,
   Accessibility,
+  Award,
+  CreditCard,
+  FileText,
+  Home as HomeIcon,
 } from "lucide-react";
 import {
   createSession,
@@ -454,27 +458,123 @@ export default function HomePage() {
               ))}
             </div>
 
-            {/* Relevant Guides Row */}
-            <div className="pt-2 flex flex-wrap items-center gap-2 text-xs text-ink-muted">
-              <span className="font-bold text-ink dark:text-white">
-                {lang === "hi" ? "संबंधित मार्गदर्शिका:" : "Related Service Guides:"}
-              </span>
-              <Link href="/guides/income-certificate" className="hover:text-amber-warm underline">
-                {lang === "hi" ? "आय प्रमाण पत्र" : "Income Certificate"}
-              </Link>
-              <span>•</span>
-              <Link href="/guides/caste-certificate" className="hover:text-amber-warm underline">
-                {lang === "hi" ? "जाति प्रमाण पत्र" : "Caste Certificate"}
-              </Link>
-              <span>•</span>
-              <Link href="/guides/domicile-certificate" className="hover:text-amber-warm underline">
-                {lang === "hi" ? "मूल निवास" : "Domicile"}
-              </Link>
-              <span>•</span>
-              <Link href="/guides/scholarships" className="hover:text-amber-warm underline">
-                {lang === "hi" ? "छात्रवृत्ति" : "Scholarships"}
+          {/* ========================================================= */}
+          {/* 4. POPULAR GUIDES TILE GRID */}
+          {/* ========================================================= */}
+          <section className="space-y-4 pt-2">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-xs font-bold uppercase tracking-wider text-ink-muted dark:text-slate-400 font-heading">
+                  {t.popularGuidesTitle || (lang === "hi" ? "प्रमुख नागरिक प्रक्रियाएं" : "Key Citizen Procedures")}
+                </h2>
+                <p className="text-[11px] text-ink-muted mt-0.5">
+                  {t.popularGuidesSubtitle || (lang === "hi" ? "सरकारी प्रमाण पत्रों एवं पहचान दस्तावेजों के लिए प्रमाणित मार्गदर्शिका" : "Verified instructions for government certificates and identity registrations")}
+                </p>
+              </div>
+              <Link
+                href="/guides"
+                className="text-xs font-bold text-teal-deep dark:text-amber-warm hover:underline flex items-center gap-1"
+              >
+                <span>{lang === "hi" ? "सभी मार्गदर्शिकाएं देखें" : "View all guides"}</span>
+                <span>→</span>
               </Link>
             </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+              {[
+                {
+                  slug: "income-certificate",
+                  titleEn: "Income Certificate",
+                  titleHi: "आय प्रमाण पत्र",
+                  descEn: "Verification protocol for annual income declarations & scholarship quotas.",
+                  descHi: "वार्षिक पारिवारिक आय सत्यापन एवं छात्रवृत्ति कोटा आवंटन प्रक्रिया।",
+                  icon: FileText,
+                  deptEn: "Revenue Dept",
+                  deptHi: "राजस्व विभाग",
+                },
+                {
+                  slug: "caste-certificate",
+                  titleEn: "Caste Certificate",
+                  titleHi: "जाति प्रमाण पत्र",
+                  descEn: "SC, ST, and OBC community verification for institutional reservations.",
+                  descHi: "आरक्षित श्रेणियों हेतु सक्षम अधिकारी द्वारा जारी जाति प्रमाण पत्र।",
+                  icon: Award,
+                  deptEn: "Social Welfare",
+                  deptHi: "समाज कल्याण",
+                },
+                {
+                  slug: "domicile-certificate",
+                  titleEn: "Domicile Certificate",
+                  titleHi: "मूल निवास प्रमाण पत्र",
+                  descEn: "Official permanent residence documentation under state tenancy rules.",
+                  descHi: "राज्य नियमानुसार स्थायी निवास व अधिवास प्रमाण पत्र की प्रक्रिया।",
+                  icon: HomeIcon,
+                  deptEn: "Administration",
+                  deptHi: "गृह प्रशासन",
+                },
+                {
+                  slug: "aadhaar-update",
+                  titleEn: "Aadhaar Update",
+                  titleHi: "आधार विवरण अद्यतन",
+                  descEn: "Demographic and address changes for smooth Direct Benefit Transfer.",
+                  descHi: "डीबीटी अनुदान हेतु नाम, पता संशोधन तथा बायोमेट्रिक नवीनीकरण।",
+                  icon: CheckCircle2,
+                  deptEn: "UIDAI",
+                  deptHi: "यूआईडीएआई",
+                },
+                {
+                  slug: "pan-card",
+                  titleEn: "PAN Card Allotment",
+                  titleHi: "पैन कार्ड आवेदन",
+                  descEn: "10-digit tax identity allotment through paperless e-KYC or Form 49A.",
+                  descHi: "आयकर पहचान पत्र आवंटन व ई-केवाईसी आधार पर तत्काल ई-पैन।",
+                  icon: CreditCard,
+                  deptEn: "Income Tax",
+                  deptHi: "आयकर विभाग",
+                },
+                {
+                  slug: "scholarships",
+                  titleEn: "Central Scholarships",
+                  titleHi: "केंद्रीय छात्रवृत्ति",
+                  descEn: "National Scholarship Portal registration, institute verification & DBT.",
+                  descHi: "राष्ट्रीय पोर्टल पर प्री/पोस्ट-मैट्रिक छात्रवृत्ति पंजीकरण व अनुदान।",
+                  icon: GraduationCap,
+                  deptEn: "Education Ministry",
+                  deptHi: "शिक्षा मंत्रालय",
+                },
+              ].map((g) => {
+                const IconComponent = g.icon;
+                return (
+                  <Link
+                    key={g.slug}
+                    href={`/guides/${g.slug}`}
+                    className="p-4 rounded-card border border-offwhite-border dark:border-offwhite-darkBorder bg-offwhite-surface dark:bg-offwhite-darkSurface hover:border-amber-warm flex flex-col justify-between group transition-all yojana-card"
+                  >
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between">
+                        <div className="w-8 h-8 rounded-lg bg-teal-deep/10 dark:bg-teal-900/40 text-teal-deep dark:text-amber-warm flex items-center justify-center">
+                          <IconComponent className="w-4 h-4" />
+                        </div>
+                        <span className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-offwhite dark:bg-offwhite-dark text-ink-muted border border-offwhite-border dark:border-offwhite-darkBorder">
+                          {lang === "hi" ? g.deptHi : g.deptEn}
+                        </span>
+                      </div>
+                      <h3 className="text-xs font-bold text-ink dark:text-white group-hover:text-amber-warm transition-colors font-heading">
+                        {lang === "hi" ? g.titleHi : g.titleEn}
+                      </h3>
+                      <p className="text-[11px] text-ink-muted leading-relaxed line-clamp-2">
+                        {lang === "hi" ? g.descHi : g.descEn}
+                      </p>
+                    </div>
+                    <div className="pt-3 mt-3 border-t border-offwhite-border dark:border-offwhite-darkBorder flex items-center justify-between text-[11px] font-bold text-teal-deep dark:text-amber-warm">
+                      <span>{t.viewGuide || (lang === "hi" ? "प्रक्रिया पढ़ें" : "Read procedure")}</span>
+                      <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          </section>
           </section>
         </main>
 

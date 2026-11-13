@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import {
+  AlertCircle,
   ArrowLeft,
   ChevronDown,
   ChevronRight,
@@ -22,11 +23,13 @@ import {
   fetchNeeds,
   fetchNextQuestion,
   fetchSchemeDetail,
+  fetchSessionInsights,
   getExportPdfUrl,
   MatchesData,
   NeedItem,
   NextQuestionData,
   SchemeDetailData,
+  SessionInsightsData,
   submitAnswer,
   undoLastAnswer,
   updateSessionNeeds,
@@ -50,6 +53,7 @@ export default function MatchPage() {
   const [numberInputValue, setNumberInputValue] = useState<string>("");
   const [stateInputValue, setStateInputValue] = useState<string>("");
   const [matches, setMatches] = useState<MatchesData | null>(null);
+  const [insights, setInsights] = useState<SessionInsightsData | null>(null);
   const [selectedSchemeDetail, setSelectedSchemeDetail] = useState<SchemeDetailData | null>(null);
   const [showIneligible, setShowIneligible] = useState<boolean>(false);
   const [checklist, setChecklist] = useState<ChecklistItem[]>([]);
@@ -203,6 +207,12 @@ export default function MatchPage() {
     try {
       const results = await fetchMatches(sid, currentLang);
       setMatches(results);
+      try {
+        const ins = await fetchSessionInsights(sid, currentLang);
+        setInsights(ins);
+      } catch (e) {
+        console.error("Failed to load insights", e);
+      }
       try {
         const cl = await fetchChecklist(sid, currentLang);
         setChecklist(cl.documents);
@@ -494,6 +504,41 @@ export default function MatchPage() {
           {/* SCREEN 4: RESULTS */}
           {step === "results" && matches && (
             <div className="space-y-6">
+              {/* Results screen banner */}
+              {(() => {
+                const eligibleCount = matches.eligible.length;
+                const totalAmount = insights?.missed_benefits?.total_yearly_amount || 0;
+                const excludedCount = insights?.missed_benefits?.excluded_count || 0;
+                const hasVerifiedAmount = totalAmount > 0;
+
+                return (
+                  <div className="p-5 rounded-2xl bg-teal-deep text-white space-y-2 shadow-sm">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="space-y-1">
+                        <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-amber-warm text-ink">
+                          {lang === "hi" ? "पात्रता परिणाम" : "Eligibility Verdict"}
+                        </span>
+                        <h3 className="text-base sm:text-xl font-black font-heading text-white">
+                          {hasVerifiedAmount
+                            ? t.qualifyBanner
+                                .replace("{count}", String(eligibleCount))
+                                .replace("{amount}", totalAmount.toLocaleString("en-IN"))
+                            : t.qualifyBannerNoAmount.replace("{count}", String(eligibleCount))}
+                        </h3>
+                      </div>
+                      <span className="text-2xl font-black font-heading text-amber-warm shrink-0">
+                        {eligibleCount}
+                      </span>
+                    </div>
+                    {hasVerifiedAmount && excludedCount > 0 && (
+                      <p className="text-[11px] text-teal-100/80 pt-1 border-t border-teal-800">
+                        {t.unverifiedFootnote.replace("{count}", String(excludedCount))}
+                      </p>
+                    )}
+                  </div>
+                );
+              })()}
+
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-offwhite-border dark:border-offwhite-darkBorder">
                 <h2 className="text-base sm:text-lg font-black text-ink dark:text-white font-heading">
                   {t.resultsTitle}
@@ -531,13 +576,32 @@ export default function MatchPage() {
                         key={s.id}
                         className="p-4 rounded-card border border-emerald-300 dark:border-emerald-800 bg-offwhite-surface dark:bg-offwhite-darkSurface space-y-2"
                       >
-                        <div className="flex items-center justify-between">
-                          <h4 className="text-xs font-bold text-ink dark:text-white font-heading">
-                            {s.name}
-                          </h4>
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <h4 className="text-xs font-bold text-ink dark:text-white font-heading">
+                              {s.name}
+                            </h4>
+                            {s.freshness && (
+                              <span
+                                className={`text-[9px] font-bold px-1.5 py-0.5 rounded-sm uppercase ${
+                                  s.freshness === "fresh"
+                                    ? "bg-teal-50 text-teal-deep border border-teal-deep/30 dark:bg-teal-900/40 dark:text-teal-300"
+                                    : s.freshness === "ok"
+                                    ? "bg-amber-50 text-amber-700 border border-amber-warm/30 dark:bg-amber-950/40 dark:text-amber-300"
+                                    : "bg-offwhite text-ink-muted border border-offwhite-border"
+                                }`}
+                              >
+                                {s.freshness === "fresh"
+                                  ? t.freshnessFresh
+                                  : s.freshness === "ok"
+                                  ? t.freshnessOk
+                                  : t.freshnessStale}
+                              </span>
+                            )}
+                          </div>
                           <button
                             onClick={() => handleViewDetail(s.id)}
-                            className="text-xs font-bold text-teal-deep dark:text-amber-warm hover:underline"
+                            className="text-xs font-bold text-teal-deep dark:text-amber-warm hover:underline shrink-0"
                           >
                             {t.viewDetails} →
                           </button>
@@ -546,11 +610,95 @@ export default function MatchPage() {
                           <span className="font-semibold text-ink dark:text-slate-300">{t.benefitLabel}:</span>{" "}
                           {s.benefit_summary}
                         </p>
+                        <div className="pt-1.5 flex items-center justify-between gap-2 text-[11px] border-t border-offwhite-border/50">
+                          {s.source_url ? (
+                            <a
+                              href={s.source_url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-teal-deep dark:text-amber-warm font-semibold flex items-center gap-1 hover:underline"
+                            >
+                              <span>{t.sourceLink}</span>
+                              <ExternalLink className="w-3 h-3" />
+                            </a>
+                          ) : <span />}
+                          {process.env.NEXT_PUBLIC_ISSUES_URL && (
+                            <a
+                              href={`${process.env.NEXT_PUBLIC_ISSUES_URL}/new?title=${encodeURIComponent(
+                                `[Data Correction] ${s.name}`
+                              )}&body=${encodeURIComponent(
+                                `Reporting incorrect information for scheme: ${s.name} (ID: ${s.id})\n\nDetails:\n`
+                              )}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-ink-muted hover:text-coral underline flex items-center gap-1 text-[10px]"
+                            >
+                              <AlertCircle className="w-2.5 h-2.5" />
+                              <span>{t.reportWrongInfo}</span>
+                            </a>
+                          )}
+                        </div>
                       </div>
                     ))}
                   </div>
                 )}
               </div>
+
+              {/* ALMOST ELIGIBLE SECTION */}
+              {insights && insights.near_misses && insights.near_misses.length > 0 && (
+                <div className="space-y-3 pt-2">
+                  <div className="flex items-center gap-2">
+                    <span className="w-2.5 h-2.5 rounded-full bg-amber-warm" />
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-ink dark:text-white font-heading">
+                      {t.almostEligibleTitle} ({insights.near_misses.length})
+                    </h3>
+                  </div>
+                  <p className="text-[11px] text-ink-muted -mt-1">
+                    {t.almostEligibleSubtitle}
+                  </p>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {insights.near_misses.map((nm, idx) => {
+                      const ruleText =
+                        typeof nm.rule_text === "object"
+                          ? nm.rule_text[lang] || nm.rule_text.en
+                          : nm.rule_text;
+                      const gapText =
+                        typeof nm.gap_text === "object"
+                          ? nm.gap_text?.[lang] || nm.gap_text?.en
+                          : nm.gap_text;
+                      return (
+                        <div
+                          key={idx}
+                          className="p-3.5 rounded-card border border-amber-warm/40 bg-amber-50/20 dark:bg-amber-950/20 space-y-2"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <h4 className="text-xs font-bold text-ink dark:text-white font-heading truncate">
+                              {nm.scheme_name || `Scheme #${nm.scheme_id}`}
+                            </h4>
+                            {gapText && (
+                              <span className="text-[10px] font-black px-2 py-0.5 rounded-md bg-amber-warm text-ink shrink-0">
+                                {gapText}
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-xs text-ink-muted dark:text-slate-300">
+                            {ruleText}
+                          </p>
+                          {nm.scheme_id && (
+                            <button
+                              onClick={() => handleViewDetail(nm.scheme_id!)}
+                              className="text-[11px] font-bold text-teal-deep dark:text-amber-warm hover:underline"
+                            >
+                              {t.viewDetails} →
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
 
               {/* Needs Info Schemes */}
               {matches.needs_info.length > 0 && (

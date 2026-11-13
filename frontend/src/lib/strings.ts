@@ -92,6 +92,40 @@ export interface UIStrings {
   documentsNeeded: string;
   officialPortalLink: string;
   noGuidesFound: string;
+  goToOfficialSite: string;
+  jumpToDocuments: string;
+  sectionOverview: string;
+  sectionBenefits: string;
+  sectionEligibility: string;
+  sectionDocuments: string;
+  sectionSteps: string;
+  sectionRejections: string;
+  sectionFaqs: string;
+  copySteps: string;
+  stepsCopied: string;
+  downloadChecklistPdf: string;
+  printChecklist: string;
+  docsReadyCount: string;
+  allDocsReady: string;
+  popularGuidesTitle: string;
+  popularGuidesSubtitle: string;
+  viewGuide: string;
+  qualifyBanner: string;
+  qualifyBannerNoAmount: string;
+  unverifiedFootnote: string;
+  almostEligibleTitle: string;
+  almostEligibleSubtitle: string;
+  appTrackerTitle: string;
+  statusNotStarted: string;
+  statusDocsReady: string;
+  statusApplied: string;
+  statusReceived: string;
+  filterMyApplications: string;
+  allSchemes: string;
+  freshnessFresh: string;
+  freshnessOk: string;
+  freshnessStale: string;
+  reportWrongInfo: string;
 }
 
 export const STRINGS: Record<Language, UIStrings> = {
@@ -187,6 +221,40 @@ export const STRINGS: Record<Language, UIStrings> = {
     documentsNeeded: "Documents Needed",
     officialPortalLink: "Official Application Portal",
     noGuidesFound: "No guides matched your query.",
+    goToOfficialSite: "Go to official site",
+    jumpToDocuments: "Jump to documents",
+    sectionOverview: "Overview",
+    sectionBenefits: "Benefits",
+    sectionEligibility: "Eligibility",
+    sectionDocuments: "Documents",
+    sectionSteps: "Steps",
+    sectionRejections: "Why applications get rejected",
+    sectionFaqs: "Related questions",
+    copySteps: "Copy steps",
+    stepsCopied: "Steps copied to clipboard",
+    downloadChecklistPdf: "Download checklist PDF",
+    printChecklist: "Print",
+    docsReadyCount: "ready",
+    allDocsReady: "All required documents collected",
+    popularGuidesTitle: "Key Citizen Procedures",
+    popularGuidesSubtitle: "Verified instructions for government certificates and identity registrations",
+    viewGuide: "Read procedure",
+    qualifyBanner: "You qualify for {count} schemes worth up to Rs {amount} per year",
+    qualifyBannerNoAmount: "You qualify for {count} schemes",
+    unverifiedFootnote: "* Excludes {count} eligible scheme(s) without an audited monetary amount",
+    almostEligibleTitle: "Almost Eligible",
+    almostEligibleSubtitle: "Schemes separated by only one remaining condition",
+    appTrackerTitle: "Application Tracker",
+    statusNotStarted: "Not started",
+    statusDocsReady: "Documents ready",
+    statusApplied: "Applied",
+    statusReceived: "Received",
+    filterMyApplications: "My applications",
+    allSchemes: "All schemes",
+    freshnessFresh: "Audited <30d",
+    freshnessOk: "Verified <90d",
+    freshnessStale: "Needs review",
+    reportWrongInfo: "Report incorrect info",
   },
   hi: {
     appTitle: "योजना साथी",
@@ -280,5 +348,39 @@ export const STRINGS: Record<Language, UIStrings> = {
     documentsNeeded: "आवश्यक दस्तावेज़",
     officialPortalLink: "आधिकारिक आवेदन पोर्टल",
     noGuidesFound: "कोई संबंधित मार्गदर्शिका नहीं मिली।",
+    goToOfficialSite: "आधिकारिक पोर्टल पर जाएं",
+    jumpToDocuments: "दस्तावेज़ सूची पर जाएं",
+    sectionOverview: "अवलोकन",
+    sectionBenefits: "लाभ",
+    sectionEligibility: "पात्रता",
+    sectionDocuments: "दस्तावेज़",
+    sectionSteps: "प्रक्रिया चरण",
+    sectionRejections: "आवेदन अस्वीकृत होने के कारण",
+    sectionFaqs: "संबंधित प्रश्न",
+    copySteps: "चरण कॉपी करें",
+    stepsCopied: "चरण क्लिपबोर्ड पर कॉपी हो गए",
+    downloadChecklistPdf: "चेकलिस्ट पीडीएफ डाउनलोड करें",
+    printChecklist: "प्रिंट करें",
+    docsReadyCount: "तैयार",
+    allDocsReady: "सभी आवश्यक दस्तावेज़ तैयार हैं",
+    popularGuidesTitle: "प्रमुख नागरिक प्रक्रियाएं",
+    popularGuidesSubtitle: "सरकारी प्रमाण पत्रों एवं पहचान दस्तावेजों के लिए प्रमाणित मार्गदर्शिका",
+    viewGuide: "प्रक्रिया पढ़ें",
+    qualifyBanner: "आप प्रति वर्ष ₹{amount} तक के लाभ वाली {count} योजनाओं के पात्र हैं",
+    qualifyBannerNoAmount: "आप {count} योजनाओं के पात्र हैं",
+    unverifiedFootnote: "* {count} योजनाओं को छोड़कर जिनकी मौद्रिक राशि असत्यापित है",
+    almostEligibleTitle: "पात्रता के निकट",
+    almostEligibleSubtitle: "योजनाएं जहां केवल एक शर्त पूरी होनी बाकी है",
+    appTrackerTitle: "आवेदन ट्रैकर",
+    statusNotStarted: "आरंभ नहीं",
+    statusDocsReady: "दस्तावेज़ तैयार",
+    statusApplied: "आवेदन किया",
+    statusReceived: "स्वीकृत व प्राप्त",
+    filterMyApplications: "मेरे आवेदन",
+    allSchemes: "सभी योजनाएं",
+    freshnessFresh: "ताज़ा (<30 दिन)",
+    freshnessOk: "सत्यापित (<90 दिन)",
+    freshnessStale: "समीक्षा अपेक्षित",
+    reportWrongInfo: "त्रुटि रिपोर्ट करें",
   },
 };

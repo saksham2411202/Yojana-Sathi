@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
+  AlertCircle,
   ArrowLeft,
   ExternalLink,
   RefreshCw,
@@ -35,6 +36,68 @@ export default function SchemeDetailPage() {
   const [checkResult, setCheckResult] = useState<SchemeCheckResponse | null>(null);
   const [answers, setAnswers] = useState<Record<string, unknown>>({});
   const [activeQuestionIdx, setActiveQuestionIdx] = useState(0);
+
+  // Application tracker state
+  type AppStatus = "not_started" | "docs_ready" | "applied" | "received";
+  const [appStatus, setAppStatus] = useState<AppStatus>("not_started");
+
+  useEffect(() => {
+    if (!schemeId) return;
+    try {
+      const raw = localStorage.getItem("yojana_application_status");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed[schemeId]) setAppStatus(parsed[schemeId]);
+      }
+    } catch {}
+  }, [schemeId]);
+
+  const handleSetAppStatus = (status: AppStatus) => {
+    if (!schemeId) return;
+    setAppStatus(status);
+    try {
+      const raw = localStorage.getItem("yojana_application_status");
+      const current = raw ? JSON.parse(raw) : {};
+      current[schemeId] = status;
+      localStorage.setItem("yojana_application_status", JSON.stringify(current));
+    } catch {}
+  };
+
+  const renderProgressRing = (status: AppStatus) => {
+    const progress =
+      status === "received"
+        ? 100
+        : status === "applied"
+        ? 66
+        : status === "docs_ready"
+        ? 33
+        : 0;
+    const radius = 6;
+    const circumference = 2 * Math.PI * radius;
+    const strokeDashoffset = circumference - (progress / 100) * circumference;
+
+    return (
+      <svg className="w-4 h-4 -rotate-90 shrink-0" viewBox="0 0 16 16">
+        <circle
+          cx="8"
+          cy="8"
+          r={radius}
+          className="stroke-offwhite-border dark:stroke-offwhite-darkBorder fill-none"
+          strokeWidth="2.5"
+        />
+        <circle
+          cx="8"
+          cy="8"
+          r={radius}
+          className="stroke-amber-warm fill-none transition-all duration-300"
+          strokeWidth="2.5"
+          strokeDasharray={circumference}
+          strokeDashoffset={strokeDashoffset}
+          strokeLinecap="round"
+        />
+      </svg>
+    );
+  };
 
   useEffect(() => {
     const savedLang = sessionStorage.getItem("yojana_lang") as Language | null;
@@ -152,21 +215,70 @@ export default function SchemeDetailPage() {
           {!loading && scheme && (
             <div className="space-y-6">
               {/* Header Box */}
-              <div className="p-6 rounded-card border border-offwhite-border dark:border-offwhite-darkBorder bg-offwhite-surface dark:bg-offwhite-darkSurface space-y-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-sm bg-teal-50 dark:bg-teal-900/40 text-teal-deep dark:text-amber-warm border border-teal-deep/20">
-                    {scheme.level} Scheme
-                  </span>
-                  {scheme.state && (
-                    <span className="text-[10px] font-bold text-ink-muted">
-                      {scheme.state}
+              <div className="p-6 rounded-card border border-offwhite-border dark:border-offwhite-darkBorder bg-offwhite-surface dark:bg-offwhite-darkSurface space-y-4">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-sm bg-teal-50 dark:bg-teal-900/40 text-teal-deep dark:text-amber-warm border border-teal-deep/20">
+                      {scheme.level} Scheme
                     </span>
-                  )}
-                  {scheme.is_sample && (
-                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-sm bg-amber-50 text-amber-warm border border-amber-warm/30">
-                      SAMPLE
-                    </span>
-                  )}
+                    {scheme.state && (
+                      <span className="text-[10px] font-bold text-ink-muted">
+                        {scheme.state}
+                      </span>
+                    )}
+                    {scheme.is_sample && (
+                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-sm bg-amber-50 text-amber-warm border border-amber-warm/30">
+                        SAMPLE
+                      </span>
+                    )}
+                    {scheme.freshness && (
+                      <span
+                        className={`text-[9px] font-bold px-1.5 py-0.5 rounded-sm uppercase ${
+                          scheme.freshness === "fresh"
+                            ? "bg-teal-50 text-teal-deep border border-teal-deep/30 dark:bg-teal-900/40 dark:text-teal-300"
+                            : scheme.freshness === "ok"
+                            ? "bg-amber-50 text-amber-700 border border-amber-warm/30 dark:bg-amber-950/40 dark:text-amber-300"
+                            : "bg-offwhite text-ink-muted border border-offwhite-border"
+                        }`}
+                      >
+                        {scheme.freshness === "fresh"
+                          ? t.freshnessFresh
+                          : scheme.freshness === "ok"
+                          ? t.freshnessOk
+                          : t.freshnessStale}
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Trust Layer: Source Link & Report Wrong Info */}
+                  <div className="flex items-center gap-2 text-[11px]">
+                    {scheme.source_url && (
+                      <a
+                        href={scheme.source_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-teal-deep dark:text-amber-warm font-bold flex items-center gap-1 hover:underline"
+                      >
+                        <span>{t.sourceLink}</span>
+                        <ExternalLink className="w-3 h-3" />
+                      </a>
+                    )}
+                    {process.env.NEXT_PUBLIC_ISSUES_URL && (
+                      <a
+                        href={`${process.env.NEXT_PUBLIC_ISSUES_URL}/new?title=${encodeURIComponent(
+                          `[Correction] ${scheme.name}`
+                        )}&body=${encodeURIComponent(
+                          `Reporting incorrect information for scheme: ${scheme.name} (ID: ${scheme.id})\n\nDetails:\n`
+                        )}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-ink-muted hover:text-coral underline flex items-center gap-1 text-[10px]"
+                      >
+                        <AlertCircle className="w-2.5 h-2.5" />
+                        <span>{t.reportWrongInfo}</span>
+                      </a>
+                    )}
+                  </div>
                 </div>
 
                 <h1 className="text-xl sm:text-2xl font-black text-ink dark:text-white font-heading">
@@ -176,6 +288,26 @@ export default function SchemeDetailPage() {
                 <div className="p-3.5 rounded-lg bg-offwhite/50 dark:bg-offwhite-dark/40 border border-offwhite-border dark:border-offwhite-darkBorder text-xs text-ink-light dark:text-slate-300">
                   <span className="font-bold text-ink dark:text-white">{t.benefitLabel}: </span>
                   {scheme.benefit_summary}
+                </div>
+
+                {/* Application Tracker Selector in Scheme Detail */}
+                <div className="p-3 rounded-lg border border-offwhite-border dark:border-offwhite-darkBorder bg-offwhite/50 dark:bg-offwhite-dark/40 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    {renderProgressRing(appStatus)}
+                    <span className="text-xs font-bold text-ink dark:text-white">
+                      {t.appTrackerTitle}:
+                    </span>
+                  </div>
+                  <select
+                    value={appStatus}
+                    onChange={(e) => handleSetAppStatus(e.target.value as AppStatus)}
+                    className="py-1 px-2.5 rounded-md border border-offwhite-border dark:border-offwhite-darkBorder bg-white dark:bg-offwhite-darkSurface text-xs font-bold text-ink dark:text-slate-200 focus:outline-hidden focus:border-amber-warm"
+                  >
+                    <option value="not_started">{t.statusNotStarted}</option>
+                    <option value="docs_ready">{t.statusDocsReady}</option>
+                    <option value="applied">{t.statusApplied}</option>
+                    <option value="received">{t.statusReceived}</option>
+                  </select>
                 </div>
               </div>
 
