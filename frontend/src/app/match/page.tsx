@@ -267,8 +267,8 @@ export default function MatchPage() {
     <div className="min-h-screen flex flex-col bg-offwhite dark:bg-offwhite-dark text-ink dark:text-slate-100 dot-grid transition-colors">
       <NavigationRail lang={lang} onLanguageToggle={handleLanguageToggle} t={t} />
 
-      <div className="flex-1 md:pl-60 flex flex-col justify-between">
-        <main className="max-w-2xl w-full mx-auto px-4 sm:px-8 py-8 space-y-6">
+      <div className="w-full flex-1 flex flex-col justify-between">
+        <main className="max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 space-y-6">
           {/* Header Bar */}
           <div className="flex items-center justify-between pb-3 border-b border-offwhite-border dark:border-offwhite-darkBorder">
             <div className="flex items-center gap-2">
@@ -390,44 +390,55 @@ export default function MatchPage() {
 
           {/* SCREEN 3: QUESTIONS */}
           {step === "question" && currentQuestion && (
-            <div className="space-y-6">
-              <div className="flex items-center justify-between">
-                <button
-                  onClick={handleUndo}
-                  className="flex items-center gap-1 text-xs font-bold text-ink-muted hover:text-ink transition-colors"
-                >
-                  <ArrowLeft className="w-3.5 h-3.5" />
-                  <span>{t.backBtn}</span>
-                </button>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-ink-muted">
-                  {t.questionProgress} #{questionCount}
-                </span>
+            <div className="max-w-2xl mx-auto w-full bg-white dark:bg-[#162820] rounded-2xl p-6 sm:p-8 shadow-md border border-[#E8E0D0] dark:border-[#2A3F35] space-y-6">
+              {/* Saffron Progress Bar */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-xs font-semibold text-[#5C5C5C] dark:text-slate-400">
+                  <button
+                    onClick={handleUndo}
+                    className="flex items-center gap-1 font-bold text-[#1B4332] dark:text-[#C9A84C] hover:underline transition-colors"
+                  >
+                    <ArrowLeft className="w-3.5 h-3.5" />
+                    <span>{t.backBtn}</span>
+                  </button>
+                  <span className="font-bold text-[#E07B39]">
+                    {lang === "hi"
+                      ? `प्रश्न ${questionCount} / 5`
+                      : `Question ${questionCount} of 5`}
+                  </span>
+                </div>
+                <div className="w-full bg-[#E8E0D0] dark:bg-[#2A3F35] h-2 rounded-full overflow-hidden">
+                  <div
+                    className="bg-[#E07B39] h-full transition-all duration-300 rounded-full"
+                    style={{ width: `${Math.min(100, Math.max(20, (questionCount / 5) * 100))}%` }}
+                  />
+                </div>
               </div>
 
-              <div className="space-y-2">
-                <h2 className="text-base sm:text-lg font-bold text-ink dark:text-white font-heading">
-                  {currentQuestion.label}
+              <div className="space-y-2 pt-2">
+                <h2 className="text-xl sm:text-2xl font-black text-[#1B4332] dark:text-[#C9A84C] font-heading leading-snug">
+                  {currentQuestion.label?.replace(/^SAMPLE\s*-\s*/i, "")}
                 </h2>
                 {currentQuestion.help_text && (
-                  <p className="text-xs text-ink-muted">
+                  <p className="text-xs sm:text-sm text-[#5C5C5C] dark:text-slate-400 leading-relaxed">
                     {currentQuestion.help_text}
                   </p>
                 )}
               </div>
 
               {/* Question Controls */}
-              <div className="space-y-3">
+              <div className="space-y-3 pt-2">
                 {currentQuestion.input_type === "yes_no" && (
                   <div className="grid grid-cols-2 gap-3">
                     <button
                       onClick={() => handleAnswer(true)}
-                      className="py-3 px-4 rounded-xl border border-offwhite-border dark:border-offwhite-darkBorder bg-offwhite-surface dark:bg-offwhite-darkSurface text-xs font-bold hover:border-teal-deep text-teal-deep transition-all"
+                      className="py-4 px-6 rounded-xl border-2 border-[#1B4332] bg-[#1B4332] text-white hover:bg-[#122e22] text-sm font-bold shadow-xs hover:shadow-md transition-all"
                     >
                       {t.yes}
                     </button>
                     <button
                       onClick={() => handleAnswer(false)}
-                      className="py-3 px-4 rounded-xl border border-offwhite-border dark:border-offwhite-darkBorder bg-offwhite-surface dark:bg-offwhite-darkSurface text-xs font-bold hover:border-coral text-coral transition-all"
+                      className="py-4 px-6 rounded-xl border border-[#E8E0D0] dark:border-[#2A3F35] bg-[#FDFBF7] dark:bg-[#0E1A14] text-[#1A1A1A] dark:text-slate-200 hover:border-red-500 hover:bg-white text-sm font-bold transition-all"
                     >
                       {t.no}
                     </button>
@@ -435,15 +446,15 @@ export default function MatchPage() {
                 )}
 
                 {currentQuestion.input_type === "single_choice" && currentQuestion.options && (
-                  <div className="space-y-2">
+                  <div className="space-y-2.5">
                     {currentQuestion.options.map((opt) => (
                       <button
                         key={opt}
                         onClick={() => handleAnswer(opt)}
-                        className="w-full py-2.5 px-4 rounded-xl border border-offwhite-border dark:border-offwhite-darkBorder bg-offwhite-surface dark:bg-offwhite-darkSurface text-xs font-medium text-left hover:border-amber-warm flex items-center justify-between transition-all"
+                        className="w-full py-3.5 px-5 rounded-xl border border-[#E8E0D0] dark:border-[#2A3F35] bg-[#FDFBF7] dark:bg-[#0E1A14] hover:bg-white dark:hover:bg-[#1B4332]/20 hover:border-[#E07B39] text-xs sm:text-sm font-semibold text-left flex items-center justify-between text-[#1A1A1A] dark:text-slate-200 transition-all hover:translate-x-1"
                       >
                         <span>{opt}</span>
-                        <ChevronRight className="w-3.5 h-3.5 text-ink-muted" />
+                        <ChevronRight className="w-4 h-4 text-[#5C5C5C]" />
                       </button>
                     ))}
                   </div>
@@ -456,12 +467,12 @@ export default function MatchPage() {
                       value={numberInputValue}
                       onChange={(e) => setNumberInputValue(e.target.value)}
                       placeholder="e.g. 25"
-                      className="w-full py-2.5 px-3 rounded-xl border border-offwhite-border dark:border-offwhite-darkBorder bg-offwhite-surface dark:bg-offwhite-darkSurface text-xs text-ink dark:text-white focus:outline-hidden focus:border-amber-warm"
+                      className="w-full py-3 px-4 rounded-xl border border-[#E8E0D0] dark:border-[#2A3F35] bg-[#FDFBF7] dark:bg-[#0E1A14] text-sm text-[#1A1A1A] dark:text-white focus:outline-hidden focus:border-[#E07B39]"
                     />
                     <button
                       disabled={!numberInputValue.trim() || loading}
                       onClick={() => handleAnswer(Number(numberInputValue))}
-                      className="w-full py-2.5 px-4 rounded-xl bg-teal-deep text-white text-xs font-bold hover:bg-teal-800 disabled:opacity-40 transition-all"
+                      className="w-full py-3 px-4 rounded-xl bg-[#1B4332] text-white text-sm font-bold hover:bg-[#122e22] disabled:opacity-40 transition-all"
                     >
                       {t.submitBtn}
                     </button>
@@ -475,12 +486,12 @@ export default function MatchPage() {
                       value={stateInputValue}
                       onChange={(e) => setStateInputValue(e.target.value)}
                       placeholder="State name..."
-                      className="w-full py-2.5 px-3 rounded-xl border border-offwhite-border dark:border-offwhite-darkBorder bg-offwhite-surface dark:bg-offwhite-darkSurface text-xs text-ink dark:text-white focus:outline-hidden focus:border-amber-warm"
+                      className="w-full py-3 px-4 rounded-xl border border-[#E8E0D0] dark:border-[#2A3F35] bg-[#FDFBF7] dark:bg-[#0E1A14] text-sm text-[#1A1A1A] dark:text-white focus:outline-hidden focus:border-[#E07B39]"
                     />
                     <button
                       disabled={!stateInputValue.trim() || loading}
                       onClick={() => handleAnswer(stateInputValue.trim())}
-                      className="w-full py-2.5 px-4 rounded-xl bg-teal-deep text-white text-xs font-bold hover:bg-teal-800 disabled:opacity-40 transition-all"
+                      className="w-full py-3 px-4 rounded-xl bg-[#1B4332] text-white text-sm font-bold hover:bg-[#122e22] disabled:opacity-40 transition-all"
                     >
                       {t.submitBtn}
                     </button>
@@ -491,9 +502,9 @@ export default function MatchPage() {
                 <div className="pt-2">
                   <button
                     onClick={() => handleAnswer(null, true)}
-                    className="w-full py-2.5 px-3 rounded-xl border border-dashed border-offwhite-border dark:border-offwhite-darkBorder text-xs text-ink-muted hover:bg-offwhite dark:hover:bg-offwhite-dark flex items-center justify-center gap-1.5 transition-all"
+                    className="w-full py-3 px-4 rounded-xl border border-dashed border-[#E8E0D0] dark:border-[#2A3F35] text-xs sm:text-sm text-[#5C5C5C] dark:text-slate-400 hover:bg-[#FDFBF7] dark:hover:bg-[#0E1A14] flex items-center justify-center gap-2 transition-all"
                   >
-                    <HelpCircle className="w-3.5 h-3.5" />
+                    <HelpCircle className="w-4 h-4" />
                     <span>{t.dontKnowBtn}</span>
                   </button>
                 </div>
@@ -610,19 +621,38 @@ export default function MatchPage() {
                           <span className="font-semibold text-ink dark:text-slate-300">{t.benefitLabel}:</span>{" "}
                           {s.benefit_summary}
                         </p>
-                        <div className="pt-1.5 flex items-center justify-between gap-2 text-[11px] border-t border-offwhite-border/50">
-                          {s.source_url ? (
-                            <a
-                              href={s.source_url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="text-teal-deep dark:text-amber-warm font-semibold flex items-center gap-1 hover:underline"
-                            >
-                              <span>{t.sourceLink}</span>
-                              <ExternalLink className="w-3 h-3" />
-                            </a>
-                          ) : <span />}
-                          {process.env.NEXT_PUBLIC_ISSUES_URL && (
+                        <div className="pt-2 flex flex-col gap-1.5 text-[11px] border-t border-offwhite-border/50">
+                          {s.apply_url && s.apply_url.trim() && (
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <a
+                                href={s.apply_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="py-1 px-2.5 rounded-lg bg-teal-deep text-white font-bold text-[10px] inline-flex items-center gap-1 hover:bg-teal-800 transition-all"
+                              >
+                                <span>{t.applyNow}</span>
+                                <ExternalLink className="w-2.5 h-2.5" />
+                              </a>
+                              {s.apply_url.trim().toLowerCase().endsWith(".pdf") && (
+                                <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                                  {t.opensPdfWarning}
+                                </span>
+                              )}
+                            </div>
+                          )}
+                          <div className="flex items-center justify-between gap-2">
+                            {s.source_url && s.source_url.trim() ? (
+                              <a
+                                href={s.source_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-teal-deep dark:text-amber-warm font-semibold flex items-center gap-1 hover:underline text-[10px]"
+                              >
+                                <span>{t.viewOfficialSource}</span>
+                                <ExternalLink className="w-2.5 h-2.5" />
+                              </a>
+                            ) : <span />}
+                            {process.env.NEXT_PUBLIC_ISSUES_URL && (
                             <a
                               href={`${process.env.NEXT_PUBLIC_ISSUES_URL}/new?title=${encodeURIComponent(
                                 `[Data Correction] ${s.name}`
@@ -639,7 +669,8 @@ export default function MatchPage() {
                           )}
                         </div>
                       </div>
-                    ))}
+                    </div>
+                  ))}
                   </div>
                 )}
               </div>
@@ -832,16 +863,35 @@ export default function MatchPage() {
                   </div>
                 )}
 
-                {selectedSchemeDetail.source_url && (
-                  <div className="pt-2">
+                {selectedSchemeDetail.apply_url && selectedSchemeDetail.apply_url.trim() && (
+                  <div className="pt-2 flex items-center gap-2 flex-wrap">
                     <a
-                      href={selectedSchemeDetail.source_url}
+                      href={selectedSchemeDetail.apply_url}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="w-full py-2.5 px-4 rounded-xl bg-teal-deep text-white text-xs font-bold flex items-center justify-center gap-2 hover:bg-teal-800 transition-all"
                     >
-                      <span>{t.sourceLink}</span>
+                      <span>{t.applyNow}</span>
                       <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                    {selectedSchemeDetail.apply_url.trim().toLowerCase().endsWith(".pdf") && (
+                      <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                        {t.opensPdfWarning}
+                      </span>
+                    )}
+                  </div>
+                )}
+
+                {selectedSchemeDetail.source_url && selectedSchemeDetail.source_url.trim() && (
+                  <div className="pt-1">
+                    <a
+                      href={selectedSchemeDetail.source_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-xs font-semibold text-teal-deep dark:text-amber-warm hover:underline inline-flex items-center gap-1"
+                    >
+                      <span>{t.viewOfficialSource}</span>
+                      <ExternalLink className="w-3 h-3" />
                     </a>
                   </div>
                 )}

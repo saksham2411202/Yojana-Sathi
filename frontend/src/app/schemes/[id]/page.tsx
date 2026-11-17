@@ -1,11 +1,13 @@
 "use client";
 
+export const dynamic = "force-dynamic";
+
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
-  AlertCircle,
   ArrowLeft,
+  CheckCircle2,
   ExternalLink,
   RefreshCw,
 } from "lucide-react";
@@ -30,74 +32,14 @@ export default function SchemeDetailPage() {
   const [scheme, setScheme] = useState<SchemeDetailData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<"eligibility" | "documents" | "apply">("eligibility");
+  const [activeTab, setActiveTab] = useState<"overview" | "eligibility" | "documents" | "apply">("overview");
 
   // "Do I qualify?" inline stepper state
   const [checkResult, setCheckResult] = useState<SchemeCheckResponse | null>(null);
   const [answers, setAnswers] = useState<Record<string, unknown>>({});
   const [activeQuestionIdx, setActiveQuestionIdx] = useState(0);
 
-  // Application tracker state
-  type AppStatus = "not_started" | "docs_ready" | "applied" | "received";
-  const [appStatus, setAppStatus] = useState<AppStatus>("not_started");
 
-  useEffect(() => {
-    if (!schemeId) return;
-    try {
-      const raw = localStorage.getItem("yojana_application_status");
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed[schemeId]) setAppStatus(parsed[schemeId]);
-      }
-    } catch {}
-  }, [schemeId]);
-
-  const handleSetAppStatus = (status: AppStatus) => {
-    if (!schemeId) return;
-    setAppStatus(status);
-    try {
-      const raw = localStorage.getItem("yojana_application_status");
-      const current = raw ? JSON.parse(raw) : {};
-      current[schemeId] = status;
-      localStorage.setItem("yojana_application_status", JSON.stringify(current));
-    } catch {}
-  };
-
-  const renderProgressRing = (status: AppStatus) => {
-    const progress =
-      status === "received"
-        ? 100
-        : status === "applied"
-        ? 66
-        : status === "docs_ready"
-        ? 33
-        : 0;
-    const radius = 6;
-    const circumference = 2 * Math.PI * radius;
-    const strokeDashoffset = circumference - (progress / 100) * circumference;
-
-    return (
-      <svg className="w-4 h-4 -rotate-90 shrink-0" viewBox="0 0 16 16">
-        <circle
-          cx="8"
-          cy="8"
-          r={radius}
-          className="stroke-offwhite-border dark:stroke-offwhite-darkBorder fill-none"
-          strokeWidth="2.5"
-        />
-        <circle
-          cx="8"
-          cy="8"
-          r={radius}
-          className="stroke-amber-warm fill-none transition-all duration-300"
-          strokeWidth="2.5"
-          strokeDasharray={circumference}
-          strokeDashoffset={strokeDashoffset}
-          strokeLinecap="round"
-        />
-      </svg>
-    );
-  };
 
   useEffect(() => {
     const savedLang = sessionStorage.getItem("yojana_lang") as Language | null;
@@ -179,8 +121,8 @@ export default function SchemeDetailPage() {
     <div className="min-h-screen flex flex-col bg-offwhite dark:bg-offwhite-dark text-ink dark:text-slate-100 dot-grid transition-colors">
       <NavigationRail lang={lang} onLanguageToggle={handleLanguageToggle} t={t} />
 
-      <div className="flex-1 md:pl-60 flex flex-col justify-between">
-        <main className="max-w-4xl mx-auto w-full px-4 sm:px-8 py-6 space-y-6">
+      <div className="w-full flex-1 flex flex-col justify-between">
+        <main className="max-w-7xl mx-auto w-full px-4 sm:px-6 py-6 space-y-6">
           {/* Back navigation */}
           <Link
             href="/schemes"
@@ -214,297 +156,404 @@ export default function SchemeDetailPage() {
           {/* Main content */}
           {!loading && scheme && (
             <div className="space-y-6">
-              {/* Header Box */}
-              <div className="p-6 rounded-card border border-offwhite-border dark:border-offwhite-darkBorder bg-offwhite-surface dark:bg-offwhite-darkSurface space-y-4">
-                <div className="flex items-center justify-between gap-2 flex-wrap">
+              {/* Header Box - PART 7: #1B4332 dark green with scheme name in white, ministry in white 70%, and "Government Portal ↗" button in #C9A84C gold. */}
+              <div className="rounded-2xl bg-[#1B4332] text-white p-6 sm:p-8 space-y-4 shadow-sm">
+                <div className="flex items-center justify-between gap-3 flex-wrap">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-sm bg-teal-50 dark:bg-teal-900/40 text-teal-deep dark:text-amber-warm border border-teal-deep/20">
+                    <span className="text-[10px] font-black uppercase px-2.5 py-0.5 rounded-sm bg-white/20 text-white">
                       {scheme.level} Scheme
                     </span>
                     {scheme.state && (
-                      <span className="text-[10px] font-bold text-ink-muted">
+                      <span className="text-[10px] font-bold text-white/80">
                         {scheme.state}
                       </span>
                     )}
                     {scheme.is_sample && (
-                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-sm bg-amber-50 text-amber-warm border border-amber-warm/30">
+                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-sm bg-[#E07B39] text-white">
                         SAMPLE
                       </span>
                     )}
-                    {scheme.freshness && (
-                      <span
-                        className={`text-[9px] font-bold px-1.5 py-0.5 rounded-sm uppercase ${
-                          scheme.freshness === "fresh"
-                            ? "bg-teal-50 text-teal-deep border border-teal-deep/30 dark:bg-teal-900/40 dark:text-teal-300"
-                            : scheme.freshness === "ok"
-                            ? "bg-amber-50 text-amber-700 border border-amber-warm/30 dark:bg-amber-950/40 dark:text-amber-300"
-                            : "bg-offwhite text-ink-muted border border-offwhite-border"
-                        }`}
-                      >
-                        {scheme.freshness === "fresh"
-                          ? t.freshnessFresh
-                          : scheme.freshness === "ok"
-                          ? t.freshnessOk
-                          : t.freshnessStale}
-                      </span>
-                    )}
                   </div>
 
-                  {/* Trust Layer: Source Link & Report Wrong Info */}
-                  <div className="flex items-center gap-2 text-[11px]">
-                    {scheme.source_url && (
+                  {scheme.apply_url && scheme.apply_url.trim() && (
+                    <div className="flex items-center gap-2">
                       <a
-                        href={scheme.source_url}
+                        href={scheme.apply_url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-teal-deep dark:text-amber-warm font-bold flex items-center gap-1 hover:underline"
+                        className="px-4 py-2 rounded-xl bg-[#C9A84C] hover:bg-[#b5953e] text-[#1B4332] font-black text-xs inline-flex items-center gap-1.5 transition-colors shadow-xs"
                       >
-                        <span>{t.sourceLink}</span>
-                        <ExternalLink className="w-3 h-3" />
+                        <span>{lang === "hi" ? "सरकारी पोर्टल ↗" : "Government Portal ↗"}</span>
                       </a>
-                    )}
-                    {process.env.NEXT_PUBLIC_ISSUES_URL && (
-                      <a
-                        href={`${process.env.NEXT_PUBLIC_ISSUES_URL}/new?title=${encodeURIComponent(
-                          `[Correction] ${scheme.name}`
-                        )}&body=${encodeURIComponent(
-                          `Reporting incorrect information for scheme: ${scheme.name} (ID: ${scheme.id})\n\nDetails:\n`
-                        )}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-ink-muted hover:text-coral underline flex items-center gap-1 text-[10px]"
-                      >
-                        <AlertCircle className="w-2.5 h-2.5" />
-                        <span>{t.reportWrongInfo}</span>
-                      </a>
-                    )}
-                  </div>
+                      {scheme.apply_url.trim().toLowerCase().endsWith(".pdf") && (
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900">
+                          {t.opensPdfWarning}
+                        </span>
+                      )}
+                    </div>
+                  )}
                 </div>
 
-                <h1 className="text-xl sm:text-2xl font-black text-ink dark:text-white font-heading">
+                <h1 className="text-2xl sm:text-3xl font-black text-white font-heading">
                   {scheme.name}
                 </h1>
 
-                <div className="p-3.5 rounded-lg bg-offwhite/50 dark:bg-offwhite-dark/40 border border-offwhite-border dark:border-offwhite-darkBorder text-xs text-ink-light dark:text-slate-300">
-                  <span className="font-bold text-ink dark:text-white">{t.benefitLabel}: </span>
-                  {scheme.benefit_summary}
-                </div>
-
-                {/* Application Tracker Selector in Scheme Detail */}
-                <div className="p-3 rounded-lg border border-offwhite-border dark:border-offwhite-darkBorder bg-offwhite/50 dark:bg-offwhite-dark/40 flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2">
-                    {renderProgressRing(appStatus)}
-                    <span className="text-xs font-bold text-ink dark:text-white">
-                      {t.appTrackerTitle}:
-                    </span>
-                  </div>
-                  <select
-                    value={appStatus}
-                    onChange={(e) => handleSetAppStatus(e.target.value as AppStatus)}
-                    className="py-1 px-2.5 rounded-md border border-offwhite-border dark:border-offwhite-darkBorder bg-white dark:bg-offwhite-darkSurface text-xs font-bold text-ink dark:text-slate-200 focus:outline-hidden focus:border-amber-warm"
-                  >
-                    <option value="not_started">{t.statusNotStarted}</option>
-                    <option value="docs_ready">{t.statusDocsReady}</option>
-                    <option value="applied">{t.statusApplied}</option>
-                    <option value="received">{t.statusReceived}</option>
-                  </select>
-                </div>
+                {scheme.ministry && (
+                  <p className="text-sm text-white/70">
+                    {scheme.ministry}
+                  </p>
+                )}
               </div>
 
               {/* Tabs */}
-              <div className="flex border-b border-offwhite-border dark:border-offwhite-darkBorder">
-                {(["eligibility", "documents", "apply"] as const).map((tab) => (
+              <div className="flex border-b border-[#E8E0D0] dark:border-[#2A3F35]">
+                {(["overview", "eligibility", "documents", "apply"] as const).map((tab) => (
                   <button
                     key={tab}
                     onClick={() => setActiveTab(tab)}
-                    className={`px-4 py-2.5 text-xs font-bold transition-all border-b-2 ${
+                    className={`px-5 py-3 text-xs sm:text-sm font-bold transition-all border-b-2 ${
                       activeTab === tab
-                        ? "border-teal-deep dark:border-amber-warm text-teal-deep dark:text-amber-warm"
-                        : "border-transparent text-ink-muted hover:text-ink"
+                        ? "border-[#E07B39] text-[#1B4332] dark:text-[#C9A84C]"
+                        : "border-transparent text-[#5C5C5C] hover:text-[#1A1A1A] dark:hover:text-white"
                     }`}
                   >
-                    {tab === "eligibility" ? t.tabEligibility : tab === "documents" ? t.tabDocuments : t.tabApply}
+                    {tab === "overview"
+                      ? (lang === "hi" ? "विवरण" : "Overview")
+                      : tab === "eligibility"
+                      ? t.tabEligibility
+                      : tab === "documents"
+                      ? t.tabDocuments
+                      : t.tabApply}
                   </button>
                 ))}
               </div>
 
-              {/* Tab 1: Eligibility */}
-              {activeTab === "eligibility" && (
-                <div className="p-6 rounded-card border border-offwhite-border dark:border-offwhite-darkBorder bg-offwhite-surface dark:bg-offwhite-darkSurface space-y-4">
-                  {scheme.eligibility_summary && (
-                    <div className="space-y-1 text-xs text-ink-light dark:text-slate-300 leading-relaxed">
-                      <h3 className="font-bold text-ink dark:text-white uppercase tracking-wider text-[11px]">
-                        {t.officialCriteria}
-                      </h3>
-                      <p>{scheme.eligibility_summary}</p>
-                    </div>
-                  )}
-
-                  {/* Checklist */}
-                  {scheme.criteria && scheme.criteria.length > 0 && (
-                    <div className="space-y-2 pt-2 border-t border-offwhite-border dark:border-offwhite-darkBorder">
-                      <h4 className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">
-                        {t.rulesCriteria}
-                      </h4>
-                      <div className="space-y-1.5 text-xs">
-                        {scheme.criteria.map((c, i) => (
-                          <div
-                            key={i}
-                            className="flex items-center gap-2 p-2.5 rounded-lg bg-offwhite/50 dark:bg-offwhite-dark/30 border border-offwhite-border/60"
-                          >
-                            <span className="w-1.5 h-1.5 rounded-full bg-amber-warm shrink-0" />
-                            <span>{c}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Stepper box */}
-                  <div className="p-4 rounded-xl border border-offwhite-border dark:border-offwhite-darkBorder bg-offwhite/40 dark:bg-offwhite-dark/30 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-black font-heading text-teal-deep dark:text-amber-warm">
-                        {t.doIQualify}
-                      </span>
-                      {checkResult && (
-                        <span
-                          className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-sm border ${
-                            checkResult.status === "ELIGIBLE"
-                              ? "bg-emerald-50 text-emerald-700 border-emerald-300"
-                              : checkResult.status === "NOT_ELIGIBLE"
-                              ? "bg-coral-50 text-coral border-coral/30"
-                              : "bg-amber-50 text-amber-700 border-amber-300"
-                          }`}
-                        >
-                          {checkResult.status === "ELIGIBLE"
-                            ? t.verdictEligible
-                            : checkResult.status === "NOT_ELIGIBLE"
-                            ? t.verdictNotEligible
-                            : t.verdictNeedsInfo}
+              {/* Tab 0: Overview */}
+              {activeTab === "overview" && (
+                <div className="p-6 sm:p-8 rounded-2xl border border-[#E8E0D0] dark:border-[#2A3F35] bg-white dark:bg-[#162820] space-y-4">
+                  <div className="p-4 rounded-xl border border-[#E8E0D0] dark:border-[#2A3F35] bg-[#FDFBF7] dark:bg-[#0E1A14] space-y-2">
+                    <span className="text-xs font-bold uppercase tracking-wider text-[#1B4332] dark:text-[#C9A84C] block">
+                      {t.benefitLabel}
+                    </span>
+                    <p className="text-sm sm:text-base font-semibold text-[#1A1A1A] dark:text-white leading-relaxed">
+                      {scheme.benefit_summary}
+                    </p>
+                    {scheme.benefit_amount_yearly && (
+                      <div className="pt-2 text-xs sm:text-sm text-[#5C5C5C] dark:text-slate-400">
+                        <span>{lang === "hi" ? "वार्षिक वित्तीय लाभ: " : "Annual Financial Benefit: "}</span>
+                        <span className="font-bold text-[#1B4332] dark:text-[#C9A84C]">
+                          ₹{scheme.benefit_amount_yearly.toLocaleString("en-IN")} / year
                         </span>
-                      )}
-                    </div>
-
-                    {hasPendingQuestions && currentQ && (
-                      <div className="space-y-2 pt-2 border-t border-offwhite-border">
-                        <p className="text-xs font-bold text-ink dark:text-white">
-                          {currentQ.label}
-                        </p>
-                        <div className="flex flex-wrap gap-2">
-                          {currentQ.options?.map((opt) => (
-                            <button
-                              key={opt}
-                              onClick={() => handleAnswerStep(currentQ.profile_field || "", opt)}
-                              className="px-3 py-1.5 rounded-lg border border-offwhite-border bg-white dark:bg-offwhite-darkSurface text-xs font-medium hover:border-amber-warm"
-                            >
-                              {opt}
-                            </button>
-                          ))}
-                          {currentQ.input_type === "yes_no" && (
-                            <>
-                              <button
-                                onClick={() => handleAnswerStep(currentQ.profile_field || "", true)}
-                                className="px-4 py-1.5 rounded-lg border border-offwhite-border bg-white dark:bg-offwhite-darkSurface text-xs font-bold text-teal-deep"
-                              >
-                                {t.yes}
-                              </button>
-                              <button
-                                onClick={() => handleAnswerStep(currentQ.profile_field || "", false)}
-                                className="px-4 py-1.5 rounded-lg border border-offwhite-border bg-white dark:bg-offwhite-darkSurface text-xs font-bold text-coral"
-                              >
-                                {t.no}
-                              </button>
-                            </>
-                          )}
-                          <button
-                            onClick={() => handleAnswerStep(currentQ.profile_field || "", null, true)}
-                            className="px-3 py-1.5 rounded-lg border border-dashed border-offwhite-border text-xs text-ink-muted"
-                          >
-                            {t.dontKnowBtn}
-                          </button>
-                        </div>
                       </div>
                     )}
                   </div>
+
+                  {scheme.source_url && scheme.source_url.trim() && (
+                    <div className="pt-2">
+                      <a
+                        href={scheme.source_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-xs sm:text-sm font-semibold text-[#1B4332] dark:text-[#C9A84C] hover:underline inline-flex items-center gap-1.5"
+                      >
+                        <span>{t.viewOfficialSource}</span>
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </a>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Tab 1: Eligibility */}
+              {activeTab === "eligibility" && (
+                <div className="p-6 rounded-card border border-offwhite-border dark:border-offwhite-darkBorder bg-offwhite-surface dark:bg-offwhite-darkSurface space-y-4">
+                  {/* Official Eligibility Criteria Checklist */}
+                  {Array.isArray(scheme.eligibility_summary) && scheme.eligibility_summary.length > 0 ? (
+                    <div className="space-y-3">
+                      <h3 className="text-xs font-bold uppercase tracking-wider text-ink-muted">
+                        {t.eligibilityCriteria}
+                      </h3>
+                      <ul className="space-y-2 text-xs">
+                        {scheme.eligibility_summary.map((item, i) => (
+                          <li
+                            key={i}
+                            className="flex items-start gap-2.5 p-3 rounded-xl bg-[#FDFBF7] dark:bg-[#0E1A14] border border-[#E8E0D0] dark:border-[#2A3F35]"
+                          >
+                            <span className="w-2.5 h-2.5 rounded-full bg-[#E07B39] shrink-0 mt-1.5" />
+                            <span className="text-[#1A1A1A] dark:text-slate-200">{item}</span>
+                          </li>
+                        ))}
+                      </ul>
+                      <p className="text-[11px] text-ink-muted italic pt-1">
+                        {t.eligibilityDisclaimer}
+                      </p>
+                      {scheme.source_url && scheme.source_url.trim() && (
+                        <div>
+                          <a
+                            href={scheme.source_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-xs font-semibold text-teal-deep dark:text-amber-warm hover:underline inline-flex items-center gap-1"
+                          >
+                            <span>{t.viewOfficialSource}</span>
+                            <ExternalLink className="w-3 h-3" />
+                          </a>
+                        </div>
+                      )}
+                    </div>
+                  ) : typeof scheme.eligibility_summary === "string" && scheme.eligibility_summary.trim() ? (
+                    <div className="space-y-3">
+                      <h3 className="text-xs font-bold uppercase tracking-wider text-ink-muted">
+                        {t.eligibilityCriteria}
+                      </h3>
+                      <p className="text-xs text-ink dark:text-slate-200">{scheme.eligibility_summary}</p>
+                      <p className="text-[11px] text-ink-muted italic pt-1">
+                        {t.eligibilityDisclaimer}
+                      </p>
+                      {scheme.source_url && scheme.source_url.trim() && (
+                        <div>
+                          <a
+                            href={scheme.source_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-xs font-semibold text-teal-deep dark:text-amber-warm hover:underline inline-flex items-center gap-1"
+                          >
+                            <span>{t.viewOfficialSource}</span>
+                            <ExternalLink className="w-3 h-3" />
+                          </a>
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="p-4 rounded-xl border border-offwhite-border dark:border-offwhite-darkBorder bg-offwhite/40 dark:bg-offwhite-dark/30 space-y-2 text-xs">
+                      <p className="text-ink-light dark:text-slate-300">
+                        {lang === "hi"
+                          ? "पात्रता मानदंडों का सत्यापन किया जा रहा है। वर्तमान पात्रता आवश्यकताओं के लिए आधिकारिक स्रोत देखें।"
+                          : "Eligibility criteria are being verified. Check the official source for current eligibility requirements."}
+                      </p>
+                      {scheme.source_url && scheme.source_url.trim() && (
+                        <div>
+                          <a
+                            href={scheme.source_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-xs font-semibold text-teal-deep dark:text-amber-warm hover:underline inline-flex items-center gap-1"
+                          >
+                            <span>{t.viewOfficialSource}</span>
+                            <ExternalLink className="w-3 h-3" />
+                          </a>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Optional Interactive Evaluation Stepper if rule criteria exist */}
+                  {scheme.criteria && scheme.criteria.length > 0 && (
+                    <div className="space-y-3 pt-3 border-t border-offwhite-border dark:border-offwhite-darkBorder">
+                      <div className="p-4 rounded-xl border border-offwhite-border dark:border-offwhite-darkBorder bg-offwhite/40 dark:bg-offwhite-dark/30 space-y-3">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-black font-heading text-teal-deep dark:text-amber-warm">
+                            {t.doIQualify}
+                          </span>
+                          {checkResult && (
+                            <span
+                              className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-sm border ${
+                                checkResult.status === "ELIGIBLE"
+                                  ? "bg-emerald-50 text-emerald-700 border-emerald-300"
+                                  : checkResult.status === "NOT_ELIGIBLE"
+                                  ? "bg-coral-50 text-coral border-coral/30"
+                                  : "bg-amber-50 text-amber-700 border-amber-300"
+                              }`}
+                            >
+                              {checkResult.status === "ELIGIBLE"
+                                ? t.verdictEligible
+                                : checkResult.status === "NOT_ELIGIBLE"
+                                ? t.verdictNotEligible
+                                : t.verdictNeedsInfo}
+                            </span>
+                          )}
+                        </div>
+
+                        {hasPendingQuestions && currentQ && (
+                          <div className="space-y-2 pt-2 border-t border-offwhite-border">
+                            <p className="text-xs font-bold text-ink dark:text-white">
+                              {currentQ.label}
+                            </p>
+                            <div className="flex flex-wrap gap-2">
+                              {currentQ.options?.map((opt) => (
+                                <button
+                                  key={opt}
+                                  onClick={() => handleAnswerStep(currentQ.profile_field || "", opt)}
+                                  className="px-3 py-1.5 rounded-lg border border-offwhite-border bg-white dark:bg-offwhite-darkSurface text-xs font-medium hover:border-amber-warm"
+                                >
+                                  {opt}
+                                </button>
+                              ))}
+                              {currentQ.input_type === "yes_no" && (
+                                <>
+                                  <button
+                                    onClick={() => handleAnswerStep(currentQ.profile_field || "", true)}
+                                    className="px-4 py-1.5 rounded-lg border border-offwhite-border bg-white dark:bg-offwhite-darkSurface text-xs font-bold text-teal-deep"
+                                  >
+                                    {t.yes}
+                                  </button>
+                                  <button
+                                    onClick={() => handleAnswerStep(currentQ.profile_field || "", false)}
+                                    className="px-4 py-1.5 rounded-lg border border-offwhite-border bg-white dark:bg-offwhite-darkSurface text-xs font-bold text-coral"
+                                  >
+                                    {t.no}
+                                  </button>
+                                </>
+                              )}
+                              <button
+                                onClick={() => handleAnswerStep(currentQ.profile_field || "", null, true)}
+                                className="px-3 py-1.5 rounded-lg border border-dashed border-offwhite-border text-xs text-ink-muted"
+                              >
+                                {t.dontKnowBtn}
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
 
               {/* Tab 2: Documents */}
               {activeTab === "documents" && (
-                <div className="p-6 rounded-card border border-offwhite-border dark:border-offwhite-darkBorder bg-offwhite-surface dark:bg-offwhite-darkSurface space-y-3">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-ink-muted">
+                <div className="p-6 sm:p-8 rounded-2xl border border-[#E8E0D0] dark:border-[#2A3F35] bg-white dark:bg-[#162820] space-y-4">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#5C5C5C] dark:text-slate-400">
                     {t.documentsTitle}
                   </h3>
                   {scheme.documents.length === 0 ? (
-                    <p className="text-xs text-ink-muted">No documents specified.</p>
+                    <div className="p-4 rounded-xl border border-[#E8E0D0] dark:border-[#2A3F35] bg-[#FDFBF7] dark:bg-[#0E1A14] space-y-2 text-xs">
+                      <p className="text-[#5C5C5C] dark:text-slate-300">
+                        {lang === "hi"
+                          ? "अभी कोई दस्तावेज़ सूचीबद्ध नहीं हैं। आधिकारिक स्रोत देखें।"
+                          : "No documents listed yet. Check the official source."}
+                      </p>
+                      {scheme.source_url && scheme.source_url.trim() && (
+                        <div>
+                          <a
+                            href={scheme.source_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-xs font-semibold text-[#1B4332] dark:text-[#C9A84C] hover:underline inline-flex items-center gap-1"
+                          >
+                            <span>{t.viewOfficialSource}</span>
+                            <ExternalLink className="w-3 h-3" />
+                          </a>
+                        </div>
+                      )}
+                    </div>
                   ) : (
-                    <div className="space-y-2">
-                      {scheme.documents.map((doc) => (
-                        <div
-                          key={doc.id}
-                          className="p-3 rounded-lg border border-offwhite-border dark:border-offwhite-darkBorder bg-offwhite/50 flex items-start justify-between gap-3 text-xs"
-                        >
-                          <div className="space-y-0.5">
-                            <span className="font-bold text-ink dark:text-white block">
-                              {doc.document_name}
-                            </span>
-                            <span className="text-[11px] text-ink-muted">
-                              {t.whereToObtain}: {doc.where_to_obtain}
+                    <div className="space-y-4">
+                      <div className="space-y-2.5">
+                        {scheme.documents.map((doc) => (
+                          <div
+                            key={doc.id || doc.name}
+                            className="p-3.5 rounded-xl border border-[#E8E0D0] dark:border-[#2A3F35] bg-[#FDFBF7] dark:bg-[#0E1A14] flex items-start justify-between gap-3 text-xs"
+                          >
+                            <div className="space-y-1">
+                              <div className="font-bold text-[#1A1A1A] dark:text-white flex items-center gap-2">
+                                <CheckCircle2 className="w-4 h-4 text-[#1B4332] dark:text-[#C9A84C] shrink-0" />
+                                <span>{doc.document_name || doc.name}</span>
+                              </div>
+                              {doc.where_to_obtain && (
+                                <p className="text-[11px] text-[#5C5C5C] dark:text-slate-400">
+                                  <span className="font-semibold text-[#1B4332] dark:text-[#C9A84C]">Where to obtain (carry note): </span>
+                                  {doc.where_to_obtain}
+                                </p>
+                              )}
+                            </div>
+                            <span
+                              className={`text-[10px] font-bold px-2 py-0.5 rounded-sm uppercase shrink-0 ${
+                                doc.is_mandatory
+                                  ? "bg-[#1B4332]/10 text-[#1B4332] dark:bg-[#1B4332]/40 dark:text-[#C9A84C]"
+                                  : "bg-slate-100 dark:bg-slate-800 text-[#5C5C5C]"
+                              }`}
+                            >
+                              {doc.is_mandatory ? t.mandatory : t.optional}
                             </span>
                           </div>
-                          <span
-                            className={`text-[9px] font-bold px-1.5 py-0.5 rounded-sm uppercase ${
-                              doc.is_mandatory
-                                ? "bg-teal-50 text-teal-deep border border-teal-deep/20"
-                                : "text-ink-muted border border-offwhite-border"
-                            }`}
+                        ))}
+                      </div>
+
+                      <p className="text-[11px] text-[#5C5C5C] dark:text-slate-400 italic pt-1">
+                        {t.documentsOriginalsNotice}
+                      </p>
+
+                      <div className="pt-2 flex items-center gap-3 flex-wrap border-t border-[#E8E0D0] dark:border-[#2A3F35]">
+                        {scheme.apply_url && scheme.apply_url.trim() && (
+                          <div className="flex items-center gap-2">
+                            <a
+                              href={scheme.apply_url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="py-3 px-5 rounded-xl bg-[#1B4332] text-white font-bold text-xs inline-flex items-center gap-1.5 hover:bg-[#122e22] transition-all"
+                            >
+                              <span>{t.officialApplicationPortal}</span>
+                              <ExternalLink className="w-3.5 h-3.5 text-[#C9A84C]" />
+                            </a>
+                            {scheme.apply_url.trim().toLowerCase().endsWith(".pdf") && (
+                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                                {t.opensPdfWarning}
+                              </span>
+                            )}
+                          </div>
+                        )}
+                        {scheme.source_url && scheme.source_url.trim() && (
+                          <a
+                            href={scheme.source_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-xs font-semibold text-[#1B4332] dark:text-[#C9A84C] hover:underline inline-flex items-center gap-1"
                           >
-                            {doc.is_mandatory ? t.mandatory : t.optional}
-                          </span>
-                        </div>
-                      ))}
+                            <span>{t.viewOfficialSource}</span>
+                            <ExternalLink className="w-3 h-3" />
+                          </a>
+                        )}
+                      </div>
                     </div>
                   )}
-
-                  {/* Related Guide Link */}
-                  <div className="pt-2">
-                    <Link
-                      href="/guides"
-                      className="p-3 rounded-lg border border-teal-deep/20 bg-teal-50/50 dark:bg-teal-900/20 text-xs flex items-center justify-between group hover:border-amber-warm transition-all"
-                    >
-                      <span className="text-ink dark:text-slate-200">
-                        {lang === "hi"
-                          ? "दस्तावेज़ तैयार करने में सहायता चाहिए? आधिकारिक प्रक्रिया देखें।"
-                          : "Need instructions for preparing official paperwork? Review step-by-step guides."}
-                      </span>
-                      <span className="font-bold text-teal-deep dark:text-amber-warm underline shrink-0">
-                        {t.guidesTitle} →
-                      </span>
-                    </Link>
-                  </div>
                 </div>
               )}
 
               {/* Tab 3: Apply */}
               {activeTab === "apply" && (
-                <div className="p-6 rounded-card border border-offwhite-border dark:border-offwhite-darkBorder bg-offwhite-surface dark:bg-offwhite-darkSurface space-y-4">
-                  <div className="space-y-2 text-xs text-ink-light dark:text-slate-300">
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-ink-muted">
+                <div className="p-6 sm:p-8 rounded-2xl border border-[#E8E0D0] dark:border-[#2A3F35] bg-white dark:bg-[#162820] space-y-4">
+                  <div className="space-y-2.5 text-xs text-[#1A1A1A] dark:text-slate-300">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-[#5C5C5C] dark:text-slate-400">
                       {t.howToApply}
                     </h3>
-                    <p>1. Review prerequisites and keep scanned documents ready.</p>
-                    <p>2. Access the designated government portal via the button below.</p>
+                    <div className="p-3 rounded-lg border border-[#E8E0D0] dark:border-[#2A3F35] bg-[#FDFBF7] dark:bg-[#0E1A14] flex items-start gap-2.5">
+                      <span className="w-5 h-5 rounded-full bg-[#1B4332] text-white flex items-center justify-center font-bold text-xs shrink-0">1</span>
+                      <p>Review prerequisites and keep scanned documents ready.</p>
+                    </div>
+                    <div className="p-3 rounded-lg border border-[#E8E0D0] dark:border-[#2A3F35] bg-[#FDFBF7] dark:bg-[#0E1A14] flex items-start gap-2.5">
+                      <span className="w-5 h-5 rounded-full bg-[#1B4332] text-white flex items-center justify-center font-bold text-xs shrink-0">2</span>
+                      <p>Access the designated government portal via the button below.</p>
+                    </div>
+                    <div className="p-3 rounded-lg border border-[#E8E0D0] dark:border-[#2A3F35] bg-[#FDFBF7] dark:bg-[#0E1A14] flex items-start gap-2.5">
+                      <span className="w-5 h-5 rounded-full bg-[#1B4332] text-white flex items-center justify-center font-bold text-xs shrink-0">3</span>
+                      <p>Submit your application and keep the acknowledgment number saved.</p>
+                    </div>
                   </div>
 
-                  <a
-                    href={scheme.apply_url || scheme.source_url || "#"}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="w-full py-3 px-4 rounded-xl bg-teal-deep text-white font-bold text-xs flex items-center justify-center gap-2 hover:bg-teal-800 transition-all"
-                  >
-                    <span>{t.applyNow}</span>
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </a>
+                  {scheme.apply_url && scheme.apply_url.trim() && (
+                    <div className="pt-2 flex items-center gap-2 flex-wrap">
+                      <a
+                        href={scheme.apply_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="w-full py-3.5 px-5 rounded-xl bg-[#1B4332] text-white font-bold text-xs inline-flex items-center justify-center gap-2 hover:bg-[#122e22] transition-all shadow-xs"
+                      >
+                        <span>{lang === "hi" ? "आधिकारिक पोर्टल पर आवेदन करें" : "Apply on Official Portal"}</span>
+                        <ExternalLink className="w-3.5 h-3.5 text-[#C9A84C]" />
+                      </a>
+                    </div>
+                  )}
                 </div>
               )}
             </div>

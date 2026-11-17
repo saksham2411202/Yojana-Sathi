@@ -1,16 +1,13 @@
 "use client";
 
 import React, { Suspense, useEffect, useState } from "react";
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
-  AlertCircle,
-  Bookmark,
+  CheckCircle2,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   ExternalLink,
-  FileText,
   Filter,
   GraduationCap,
   HeartPulse,
@@ -62,7 +59,7 @@ function SchemesDirectoryContent() {
   const [selectedSchemeId, setSelectedSchemeId] = useState<number | null>(null);
   const [detailData, setDetailData] = useState<SchemeDetailData | null>(null);
   const [detailLoading, setDetailLoading] = useState<boolean>(false);
-  const [activeTab, setActiveTab] = useState<"eligibility" | "documents" | "apply">("eligibility");
+  const [activeTab, setActiveTab] = useState<"overview" | "eligibility" | "documents" | "apply">("overview");
 
   // Inline "Am I eligible?" Stepper State
   const [checkResult, setCheckResult] = useState<SchemeCheckResponse | null>(null);
@@ -73,80 +70,7 @@ function SchemesDirectoryContent() {
   // Mobile full-screen sheet
   const [mobileSheetOpen, setMobileSheetOpen] = useState<boolean>(false);
 
-  // Application tracker state
-  type AppStatus = "not_started" | "docs_ready" | "applied" | "received";
-  const [appStatuses, setAppStatuses] = useState<Record<number, AppStatus>>({});
-  const [myAppsOnly, setMyAppsOnly] = useState<boolean>(false);
 
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem("yojana_application_status");
-      if (raw) setAppStatuses(JSON.parse(raw));
-    } catch {
-      // localStorage error handled
-    }
-  }, []);
-
-  const handleSetAppStatus = (schemeId: number, status: AppStatus) => {
-    setAppStatuses((prev) => {
-      const next = { ...prev, [schemeId]: status };
-      try {
-        localStorage.setItem("yojana_application_status", JSON.stringify(next));
-      } catch {
-        // localStorage error handled
-      }
-      return next;
-    });
-  };
-
-  const getStatusLabel = (status?: AppStatus) => {
-    switch (status) {
-      case "docs_ready":
-        return t.statusDocsReady;
-      case "applied":
-        return t.statusApplied;
-      case "received":
-        return t.statusReceived;
-      default:
-        return t.statusNotStarted;
-    }
-  };
-
-  const renderProgressRing = (status?: AppStatus) => {
-    const progress =
-      status === "received"
-        ? 100
-        : status === "applied"
-        ? 66
-        : status === "docs_ready"
-        ? 33
-        : 0;
-    const radius = 6;
-    const circumference = 2 * Math.PI * radius;
-    const strokeDashoffset = circumference - (progress / 100) * circumference;
-
-    return (
-      <svg className="w-4 h-4 -rotate-90 shrink-0" viewBox="0 0 16 16">
-        <circle
-          cx="8"
-          cy="8"
-          r={radius}
-          className="stroke-offwhite-border dark:stroke-offwhite-darkBorder fill-none"
-          strokeWidth="2.5"
-        />
-        <circle
-          cx="8"
-          cy="8"
-          r={radius}
-          className="stroke-amber-warm fill-none transition-all duration-300"
-          strokeWidth="2.5"
-          strokeDasharray={circumference}
-          strokeDashoffset={strokeDashoffset}
-          strokeLinecap="round"
-        />
-      </svg>
-    );
-  };
 
   useEffect(() => {
     const saved = sessionStorage.getItem("yojana_lang") as Language | null;
@@ -250,13 +174,34 @@ function SchemesDirectoryContent() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-offwhite dark:bg-offwhite-dark text-ink dark:text-slate-100 dot-grid transition-colors">
+    <div className="relative min-h-screen flex flex-col bg-offwhite dark:bg-offwhite-dark text-ink dark:text-slate-100 dot-grid transition-colors overflow-hidden">
+      {/* Background animated video for schemes dashboard */}
+      <video
+        autoPlay
+        muted
+        loop
+        playsInline
+        style={{
+          position: "fixed",
+          top: 0,
+          left: 0,
+          width: "100vw",
+          height: "100vh",
+          objectFit: "cover",
+          zIndex: 0,
+          opacity: 0.12,
+          pointerEvents: "none",
+        }}
+      >
+        <source src="/dashboard-bg.mp4" type="video/mp4" />
+      </video>
+
       <NavigationRail lang={lang} onLanguageToggle={handleLanguageToggle} t={t} />
 
-      <div className="flex-1 md:pl-60 flex flex-col justify-between">
-        <main className="max-w-6xl w-full mx-auto px-4 sm:px-8 py-6 space-y-6">
-          {/* HEADER & FILTER BAR */}
-          <div className="space-y-4">
+      <div className="relative z-10 w-full flex-1 flex flex-col justify-between">
+        <main className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+          {/* HEADER & STICKY FILTER BAR */}
+          <div className="sticky top-16 z-30 bg-[#FDFBF7] dark:bg-[#0E1A14] py-3 -mx-4 px-4 sm:-mx-6 sm:px-6 border-b border-[#E8E0D0] dark:border-[#2A3F35] space-y-3 shadow-xs">
             <div className="flex items-center justify-between">
               <div>
                 <h1 className="text-xl sm:text-2xl font-black text-ink dark:text-white font-heading">
@@ -268,21 +213,6 @@ function SchemesDirectoryContent() {
               </div>
 
               <div className="flex items-center gap-2">
-                <button
-                  onClick={() => {
-                    setMyAppsOnly((prev) => !prev);
-                    setCurrentPage(1);
-                  }}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-bold transition-all ${
-                    myAppsOnly
-                      ? "bg-teal-deep text-white border-teal-deep"
-                      : "border-offwhite-border dark:border-offwhite-darkBorder bg-offwhite-surface dark:bg-offwhite-darkSurface text-ink-muted hover:border-amber-warm"
-                  }`}
-                >
-                  <Bookmark className="w-3.5 h-3.5" />
-                  <span>{t.filterMyApplications}</span>
-                </button>
-
                 <button
                   onClick={() => setIsFilterCollapsed((prev) => !prev)}
                   className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-offwhite-border dark:border-offwhite-darkBorder bg-offwhite-surface dark:bg-offwhite-darkSurface text-xs font-bold text-ink dark:text-slate-200 hover:border-amber-warm transition-all"
@@ -394,90 +324,103 @@ function SchemesDirectoryContent() {
               )}
 
               {!loading &&
-                schemes
-                  .filter((scheme) => {
-                    if (!myAppsOnly) return true;
-                    const st = appStatuses[scheme.id];
-                    return st && st !== "not_started";
-                  })
-                  .map((scheme) => {
-                    const Icon = getSchemeIcon(scheme.needs);
-                    const isSelected = selectedSchemeId === scheme.id;
-                    const appStatus = appStatuses[scheme.id] || "not_started";
-                    return (
-                      <div
-                        key={scheme.id}
-                        onClick={() => {
-                          setSelectedSchemeId(scheme.id);
-                          setMobileSheetOpen(true);
-                        }}
-                        className={`cursor-pointer p-3.5 yojana-card bg-offwhite-surface dark:bg-offwhite-darkSurface border transition-all ${
-                          isSelected
-                            ? "border-teal-deep dark:border-amber-warm border-l-4 border-l-amber-warm"
-                            : "border-offwhite-border dark:border-offwhite-darkBorder hover:border-amber-warm"
-                        }`}
-                      >
-                        <div className="flex items-start gap-3">
-                          <div className="w-8 h-8 rounded-lg bg-teal-50 dark:bg-teal-900/40 text-teal-deep dark:text-amber-warm flex items-center justify-center shrink-0 mt-0.5">
-                            <Icon className="w-4 h-4" />
-                          </div>
-                          <div className="flex-1 min-w-0 space-y-1.5">
-                            <div className="flex items-center justify-between gap-1">
-                              <h3 className="text-xs font-bold text-ink dark:text-white truncate font-heading">
-                                {scheme.name}
-                              </h3>
-                              <div className="flex items-center gap-1 shrink-0">
-                                {scheme.freshness && (
-                                  <span
-                                    className={`text-[9px] font-bold px-1.5 py-0.5 rounded-sm uppercase ${
-                                      scheme.freshness === "fresh"
-                                        ? "bg-teal-50 text-teal-deep border border-teal-deep/30 dark:bg-teal-900/40 dark:text-teal-300"
-                                        : scheme.freshness === "ok"
-                                        ? "bg-amber-50 text-amber-700 border border-amber-warm/30 dark:bg-amber-950/40 dark:text-amber-300"
-                                        : "bg-offwhite text-ink-muted border border-offwhite-border"
-                                    }`}
-                                  >
-                                    {scheme.freshness === "fresh"
-                                      ? t.freshnessFresh
+                schemes.map((scheme) => {
+                  const Icon = getSchemeIcon(scheme.needs);
+                  const isSelected = selectedSchemeId === scheme.id;
+                  return (
+                    <div
+                      key={scheme.id}
+                      onClick={() => {
+                        setSelectedSchemeId(scheme.id);
+                        setMobileSheetOpen(true);
+                      }}
+                      className={`cursor-pointer p-3.5 yojana-card bg-offwhite-surface dark:bg-offwhite-darkSurface border transition-all ${
+                        isSelected
+                          ? "border-teal-deep dark:border-amber-warm border-l-4 border-l-amber-warm"
+                          : "border-offwhite-border dark:border-offwhite-darkBorder hover:border-amber-warm"
+                      }`}
+                    >
+                      <div className="flex items-start gap-3">
+                        <div className="w-8 h-8 rounded-lg bg-teal-50 dark:bg-teal-900/40 text-teal-deep dark:text-amber-warm flex items-center justify-center shrink-0 mt-0.5">
+                          <Icon className="w-4 h-4" />
+                        </div>
+                        <div className="flex-1 min-w-0 space-y-1.5">
+                          <div className="flex items-center justify-between gap-1">
+                            <h3 className="text-xs font-bold text-ink dark:text-white truncate font-heading">
+                              {scheme.name}
+                            </h3>
+                            <div className="flex items-center gap-1 shrink-0">
+                              {scheme.freshness && (
+                                <span
+                                  className={`text-[9px] font-bold px-1.5 py-0.5 rounded-sm uppercase ${
+                                    scheme.freshness === "fresh"
+                                      ? "bg-teal-50 text-teal-deep border border-teal-deep/30 dark:bg-teal-900/40 dark:text-teal-300"
                                       : scheme.freshness === "ok"
-                                      ? t.freshnessOk
-                                      : t.freshnessStale}
-                                  </span>
-                                )}
-                                <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded-sm bg-offwhite dark:bg-offwhite-dark border border-offwhite-border dark:border-offwhite-darkBorder text-ink-muted">
-                                  {scheme.level}
+                                      ? "bg-amber-50 text-amber-700 border border-amber-warm/30 dark:bg-amber-950/40 dark:text-amber-300"
+                                      : "bg-offwhite text-ink-muted border border-offwhite-border"
+                                  }`}
+                                >
+                                  {scheme.freshness === "fresh"
+                                    ? t.freshnessFresh
+                                    : scheme.freshness === "ok"
+                                    ? t.freshnessOk
+                                    : t.freshnessStale}
                                 </span>
-                                {scheme.is_sample && (
-                                  <span className="text-[9px] font-bold px-1 py-0.5 rounded-sm bg-amber-50 text-amber-warm border border-amber-warm/30">
-                                    SAMPLE
-                                  </span>
-                                )}
-                              </div>
-                            </div>
-                            <p className="text-[11px] text-ink-muted dark:text-slate-400 line-clamp-1">
-                              {scheme.benefit_summary}
-                            </p>
-                            <div className="flex items-center justify-between pt-1 border-t border-offwhite-border/40 text-[10px]">
-                              <div className="flex items-center gap-1.5 text-ink-muted">
-                                {renderProgressRing(appStatus)}
-                                <span className="font-semibold text-ink dark:text-slate-200">
-                                  {getStatusLabel(appStatus)}
+                              )}
+                              <span className="text-[9px] font-black uppercase px-1.5 py-0.5 rounded-sm bg-offwhite dark:bg-offwhite-dark border border-offwhite-border dark:border-offwhite-darkBorder text-ink-muted">
+                                {scheme.level}
+                              </span>
+                              {scheme.is_sample && (
+                                <span className="text-[9px] font-bold px-1 py-0.5 rounded-sm bg-amber-50 text-amber-warm border border-amber-warm/30">
+                                  SAMPLE
                                 </span>
-                              </div>
-                              <div className="flex items-center gap-2">
-                                {scheme.source_url && (
-                                  <span className="text-teal-deep dark:text-amber-warm font-bold flex items-center gap-0.5">
-                                    <span>{t.sourceLink}</span>
-                                    <ExternalLink className="w-2.5 h-2.5" />
+                              )}
+                            </div>
+                          </div>
+                          <p className="text-[11px] text-ink-muted dark:text-slate-400 line-clamp-1">
+                            {scheme.benefit_summary}
+                          </p>
+                          <div
+                            className="pt-2 border-t border-offwhite-border/40 space-y-1.5"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            {scheme.apply_url && scheme.apply_url.trim() && (
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <a
+                                  href={scheme.apply_url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="py-1 px-2.5 rounded-lg bg-teal-deep text-white font-bold text-[10px] inline-flex items-center gap-1 hover:bg-teal-800 transition-all"
+                                >
+                                  <span>{t.applyNow}</span>
+                                  <ExternalLink className="w-2.5 h-2.5" />
+                                </a>
+                                {scheme.apply_url.trim().toLowerCase().endsWith(".pdf") && (
+                                  <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                                    {t.opensPdfWarning}
                                   </span>
                                 )}
                               </div>
-                            </div>
+                            )}
+                            {scheme.source_url && scheme.source_url.trim() && (
+                              <div>
+                                <a
+                                  href={scheme.source_url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-[10px] font-semibold text-teal-deep dark:text-amber-warm hover:underline inline-flex items-center gap-1"
+                                >
+                                  <span>{t.viewOfficialSource}</span>
+                                  <ExternalLink className="w-2.5 h-2.5" />
+                                </a>
+                              </div>
+                            )}
                           </div>
                         </div>
                       </div>
-                    );
-                  })}
+                    </div>
+                  );
+                })}
 
               {/* Pagination */}
               {totalPages > 1 && (
@@ -512,317 +455,426 @@ function SchemesDirectoryContent() {
               )}
 
               {!detailLoading && detailData && (
-                <div className="rounded-card border border-offwhite-border dark:border-offwhite-darkBorder bg-offwhite-surface dark:bg-offwhite-darkSurface overflow-hidden space-y-4 p-6">
-                  {/* Scheme Header */}
-                  <div className="space-y-3 pb-4 border-b border-offwhite-border dark:border-offwhite-darkBorder">
+                <div className="rounded-2xl border border-[#E8E0D0] dark:border-[#2A3F35] bg-white dark:bg-[#162820] overflow-hidden space-y-4 p-6 shadow-sm">
+                  {/* Scheme Header - PART 7 */}
+                  <div className="rounded-xl bg-[#1B4332] text-white p-5 space-y-3 shadow-xs">
                     <div className="flex items-center justify-between gap-2 flex-wrap">
                       <div className="flex items-center gap-2">
-                        <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-sm bg-teal-50 dark:bg-teal-900/40 text-teal-deep dark:text-amber-warm border border-teal-deep/20">
+                        <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-sm bg-white/20 text-white">
                           {detailData.level} Scheme
                         </span>
                         {detailData.state && (
-                          <span className="text-[10px] font-bold text-ink-muted">
+                          <span className="text-[10px] font-bold text-white/80">
                             {detailData.state}
                           </span>
                         )}
                         {detailData.is_sample && (
-                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-sm bg-amber-50 text-amber-warm border border-amber-warm/30">
+                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-sm bg-[#E07B39] text-white">
                             SAMPLE
                           </span>
                         )}
-                        {detailData.freshness && (
-                          <span
-                            className={`text-[9px] font-bold px-1.5 py-0.5 rounded-sm uppercase ${
-                              detailData.freshness === "fresh"
-                                ? "bg-teal-50 text-teal-deep border border-teal-deep/30 dark:bg-teal-900/40 dark:text-teal-300"
-                                : detailData.freshness === "ok"
-                                ? "bg-amber-50 text-amber-700 border border-amber-warm/30 dark:bg-amber-950/40 dark:text-amber-300"
-                                : "bg-offwhite text-ink-muted border border-offwhite-border"
-                            }`}
-                          >
-                            {detailData.freshness === "fresh"
-                              ? t.freshnessFresh
-                              : detailData.freshness === "ok"
-                              ? t.freshnessOk
-                              : t.freshnessStale}
-                          </span>
-                        )}
                       </div>
 
-                      {/* Source Link & Report Wrong Info */}
-                      <div className="flex items-center gap-2 text-[11px]">
-                        {detailData.source_url && (
+                      {detailData.apply_url && detailData.apply_url.trim() && (
+                        <div className="flex items-center gap-1.5">
                           <a
-                            href={detailData.source_url}
+                            href={detailData.apply_url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-teal-deep dark:text-amber-warm font-bold flex items-center gap-1 hover:underline"
+                            className="px-3.5 py-1.5 rounded-lg bg-[#C9A84C] hover:bg-[#b5953e] text-[#1B4332] font-black text-xs inline-flex items-center gap-1.5 transition-colors shadow-xs"
                           >
-                            <span>{t.sourceLink}</span>
-                            <ExternalLink className="w-3 h-3" />
+                            <span>{lang === "hi" ? "सरकारी पोर्टल ↗" : "Government Portal ↗"}</span>
                           </a>
-                        )}
-                        {process.env.NEXT_PUBLIC_ISSUES_URL && (
-                          <a
-                            href={`${process.env.NEXT_PUBLIC_ISSUES_URL}/new?title=${encodeURIComponent(
-                              `[Correction] ${detailData.name}`
-                            )}&body=${encodeURIComponent(
-                              `Reporting incorrect information for scheme: ${detailData.name} (ID: ${detailData.id})\n\nDetails:\n`
-                            )}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-ink-muted hover:text-coral underline flex items-center gap-1 text-[10px]"
-                          >
-                            <AlertCircle className="w-2.5 h-2.5" />
-                            <span>{t.reportWrongInfo}</span>
-                          </a>
-                        )}
-                      </div>
+                          {detailData.apply_url.trim().toLowerCase().endsWith(".pdf") && (
+                            <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-900">
+                              {t.opensPdfWarning}
+                            </span>
+                          )}
+                        </div>
+                      )}
                     </div>
 
-                    <h2 className="text-base sm:text-lg font-black text-ink dark:text-white font-heading">
+                    <h2 className="text-xl sm:text-2xl font-black text-white font-heading">
                       {detailData.name}
                     </h2>
 
-                    <div className="p-3 rounded-lg bg-offwhite/60 dark:bg-offwhite-dark/40 border border-offwhite-border dark:border-offwhite-darkBorder text-xs text-ink-light dark:text-slate-300">
-                      <span className="font-bold text-ink dark:text-white">Benefit: </span>
-                      {detailData.benefit_summary}
-                    </div>
-
-                    {/* Application Tracker Selector in Detail Panel */}
-                    <div className="p-3 rounded-lg border border-offwhite-border dark:border-offwhite-darkBorder bg-offwhite/50 dark:bg-offwhite-dark/40 flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-2">
-                        {renderProgressRing(appStatuses[detailData.id])}
-                        <span className="text-xs font-bold text-ink dark:text-white">
-                          {t.appTrackerTitle}:
-                        </span>
-                      </div>
-                      <select
-                        value={appStatuses[detailData.id] || "not_started"}
-                        onChange={(e) => handleSetAppStatus(detailData.id, e.target.value as AppStatus)}
-                        className="py-1 px-2.5 rounded-md border border-offwhite-border dark:border-offwhite-darkBorder bg-white dark:bg-offwhite-darkSurface text-xs font-bold text-ink dark:text-slate-200 focus:outline-hidden focus:border-amber-warm"
-                      >
-                        <option value="not_started">{t.statusNotStarted}</option>
-                        <option value="docs_ready">{t.statusDocsReady}</option>
-                        <option value="applied">{t.statusApplied}</option>
-                        <option value="received">{t.statusReceived}</option>
-                      </select>
-                    </div>
+                    {detailData.ministry && (
+                      <p className="text-xs text-white/70">
+                        {detailData.ministry}
+                      </p>
+                    )}
                   </div>
 
                   {/* Tabs */}
-                  <div className="flex border-b border-offwhite-border dark:border-offwhite-darkBorder">
-                    {(["eligibility", "documents", "apply"] as const).map((tab) => (
+                  <div className="flex border-b border-[#E8E0D0] dark:border-[#2A3F35]">
+                    {(["overview", "eligibility", "documents", "apply"] as const).map((tab) => (
                       <button
                         key={tab}
                         onClick={() => setActiveTab(tab)}
-                        className={`px-4 py-2 text-xs font-bold capitalize transition-colors border-b-2 ${
+                        className={`px-4 py-2.5 text-xs font-bold capitalize transition-colors border-b-2 ${
                           activeTab === tab
-                            ? "border-teal-deep dark:border-amber-warm text-teal-deep dark:text-amber-warm"
-                            : "border-transparent text-ink-muted hover:text-ink dark:hover:text-white"
+                            ? "border-[#E07B39] text-[#1B4332] dark:text-[#C9A84C]"
+                            : "border-transparent text-[#5C5C5C] hover:text-[#1A1A1A] dark:hover:text-white"
                         }`}
                       >
-                        {tab === "eligibility" ? t.tabEligibility : tab === "documents" ? t.tabDocuments : t.tabApply}
+                        {tab === "overview"
+                          ? lang === "hi"
+                            ? "विवरण"
+                            : "Overview"
+                          : tab === "eligibility"
+                          ? t.tabEligibility
+                          : tab === "documents"
+                          ? t.tabDocuments
+                          : t.tabApply}
                       </button>
                     ))}
                   </div>
 
-                  {/* Tab 1: Eligibility & Stepper */}
-                  {activeTab === "eligibility" && (
-                    <div className="space-y-4 pt-1">
-                      {/* Official Criteria Summary */}
-                      {detailData.eligibility_summary && (
-                        <div className="text-xs text-ink-muted leading-relaxed">
-                          <span className="font-bold text-ink dark:text-white block mb-1">
-                            {t.officialCriteria}:
-                          </span>
-                          {detailData.eligibility_summary}
-                        </div>
-                      )}
-
-                      {/* Criteria Checklist */}
-                      {detailData.criteria && detailData.criteria.length > 0 && (
-                        <div className="space-y-1.5 pt-2">
-                          <h4 className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">
-                            {t.rulesCriteria}
-                          </h4>
-                          <div className="space-y-1 text-xs">
-                            {detailData.criteria.map((c, i) => (
-                              <div
-                                key={i}
-                                className="flex items-center gap-2 p-2 rounded-lg bg-offwhite/50 dark:bg-offwhite-dark/30 border border-offwhite-border/60 dark:border-offwhite-darkBorder"
-                              >
-                                <span className="w-1.5 h-1.5 rounded-full bg-amber-warm shrink-0" />
-                                <span>{c}</span>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* "Am I eligible?" Stepper */}
-                      <div className="p-4 rounded-xl border border-offwhite-border dark:border-offwhite-darkBorder bg-offwhite/40 dark:bg-offwhite-dark/30 space-y-3">
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs font-black font-heading text-teal-deep dark:text-amber-warm">
-                            {t.doIQualify}
-                          </span>
-                          {checkResult && (
-                            <span
-                              className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-sm border ${
-                                checkResult.status === "ELIGIBLE"
-                                  ? "bg-emerald-50 text-emerald-700 border-emerald-300"
-                                  : checkResult.status === "NOT_ELIGIBLE"
-                                  ? "bg-coral-50 text-coral border-coral/30"
-                                  : "bg-amber-50 text-amber-700 border-amber-300"
-                              }`}
-                            >
-                              {checkResult.status === "ELIGIBLE"
-                                ? t.verdictEligible
-                                : checkResult.status === "NOT_ELIGIBLE"
-                                ? t.verdictNotEligible
-                                : t.verdictNeedsInfo}
+                  {/* Tab 0: Overview */}
+                  {activeTab === "overview" && (
+                    <div className="space-y-4 pt-1 text-xs">
+                      <div className="p-4 rounded-xl border border-[#E8E0D0] dark:border-[#2A3F35] bg-[#FDFBF7] dark:bg-[#0E1A14] space-y-2">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-[#1B4332] dark:text-[#C9A84C] block">
+                          {t.benefitLabel}
+                        </span>
+                        <p className="text-sm font-semibold text-[#1A1A1A] dark:text-white leading-relaxed">
+                          {detailData.benefit_summary}
+                        </p>
+                        {detailData.benefit_amount_yearly && (
+                          <div className="pt-2 text-xs text-[#5C5C5C] dark:text-slate-400">
+                            <span>{lang === "hi" ? "वार्षिक वित्तीय लाभ: " : "Annual Financial Benefit: "}</span>
+                            <span className="font-bold text-[#1B4332] dark:text-[#C9A84C]">
+                              ₹{detailData.benefit_amount_yearly.toLocaleString("en-IN")} / year
                             </span>
-                          )}
-                        </div>
-
-                        {/* Interactive questions from checkResult */}
-                        {checkResult?.questions && checkResult.questions.length > stepperIndex && (
-                          <div className="space-y-2 pt-2 border-t border-offwhite-border dark:border-offwhite-darkBorder">
-                            {(() => {
-                              const q = checkResult.questions[stepperIndex];
-                              return (
-                                <div className="space-y-2">
-                                  <p className="text-xs font-bold text-ink dark:text-white">
-                                    {q.label}
-                                  </p>
-                                  <div className="flex flex-wrap gap-2">
-                                    {q.options?.map((opt) => (
-                                      <button
-                                        key={opt}
-                                        disabled={stepperLoading}
-                                        onClick={() => handleAnswerStep(q.profile_field || "", opt)}
-                                        className="px-3 py-1.5 rounded-lg border border-offwhite-border dark:border-offwhite-darkBorder bg-white dark:bg-offwhite-darkSurface text-xs font-medium hover:border-amber-warm"
-                                      >
-                                        {opt}
-                                      </button>
-                                    ))}
-                                    {q.input_type === "yes_no" && (
-                                      <>
-                                        <button
-                                          disabled={stepperLoading}
-                                          onClick={() => handleAnswerStep(q.profile_field || "", true)}
-                                          className="px-4 py-1.5 rounded-lg border border-offwhite-border bg-white dark:bg-offwhite-darkSurface text-xs font-bold text-teal-deep hover:border-teal-deep"
-                                        >
-                                          {t.yes}
-                                        </button>
-                                        <button
-                                          disabled={stepperLoading}
-                                          onClick={() => handleAnswerStep(q.profile_field || "", false)}
-                                          className="px-4 py-1.5 rounded-lg border border-offwhite-border bg-white dark:bg-offwhite-darkSurface text-xs font-bold text-coral hover:border-coral"
-                                        >
-                                          {t.no}
-                                        </button>
-                                      </>
-                                    )}
-                                    <button
-                                      disabled={stepperLoading}
-                                      onClick={() => handleAnswerStep(q.profile_field || "", null, true)}
-                                      className="px-3 py-1.5 rounded-lg border border-dashed border-offwhite-border text-xs text-ink-muted hover:bg-offwhite"
-                                    >
-                                      {t.dontKnowBtn}
-                                    </button>
-                                  </div>
-                                </div>
-                              );
-                            })()}
                           </div>
                         )}
                       </div>
+
+                      {detailData.source_url && detailData.source_url.trim() && (
+                        <div>
+                          <a
+                            href={detailData.source_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-xs font-semibold text-[#1B4332] dark:text-[#C9A84C] hover:underline inline-flex items-center gap-1"
+                          >
+                            <span>{t.viewOfficialSource}</span>
+                            <ExternalLink className="w-3 h-3" />
+                          </a>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Tab 1: Eligibility & Stepper */}
+                  {activeTab === "eligibility" && (
+                    <div className="space-y-4 pt-1">
+                      {/* Official Eligibility Criteria Checklist */}
+                      {Array.isArray(detailData.eligibility_summary) && detailData.eligibility_summary.length > 0 ? (
+                        <div className="space-y-3">
+                          <h4 className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+                            {t.eligibilityCriteria}
+                          </h4>
+                          <ul className="space-y-2 text-xs">
+                            {detailData.eligibility_summary.map((item, i) => (
+                              <li
+                                key={i}
+                                className="flex items-start gap-2.5 p-3 rounded-xl bg-[#FDFBF7] dark:bg-[#0E1A14] border border-[#E8E0D0] dark:border-[#2A3F35]"
+                              >
+                                <span className="w-2.5 h-2.5 rounded-full bg-[#E07B39] shrink-0 mt-1.5" />
+                                <span className="text-[#1A1A1A] dark:text-slate-200">{item}</span>
+                              </li>
+                            ))}
+                          </ul>
+                          <p className="text-[11px] text-ink-muted italic pt-1">
+                            {t.eligibilityDisclaimer}
+                          </p>
+                          {detailData.source_url && detailData.source_url.trim() && (
+                            <div>
+                              <a
+                                href={detailData.source_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-xs font-semibold text-teal-deep dark:text-amber-warm hover:underline inline-flex items-center gap-1"
+                              >
+                                <span>{t.viewOfficialSource}</span>
+                                <ExternalLink className="w-3 h-3" />
+                              </a>
+                            </div>
+                          )}
+                        </div>
+                      ) : typeof detailData.eligibility_summary === "string" && detailData.eligibility_summary.trim() ? (
+                        <div className="space-y-3">
+                          <h4 className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+                            {t.eligibilityCriteria}
+                          </h4>
+                          <p className="text-xs text-ink dark:text-slate-200">{detailData.eligibility_summary}</p>
+                          <p className="text-[11px] text-ink-muted italic pt-1">
+                            {t.eligibilityDisclaimer}
+                          </p>
+                          {detailData.source_url && detailData.source_url.trim() && (
+                            <div>
+                              <a
+                                href={detailData.source_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-xs font-semibold text-teal-deep dark:text-amber-warm hover:underline inline-flex items-center gap-1"
+                              >
+                                <span>{t.viewOfficialSource}</span>
+                                <ExternalLink className="w-3 h-3" />
+                              </a>
+                            </div>
+                          )}
+                        </div>
+                      ) : (
+                        <div className="p-4 rounded-xl border border-offwhite-border dark:border-offwhite-darkBorder bg-offwhite/40 dark:bg-offwhite-dark/30 space-y-2 text-xs">
+                          <p className="text-ink-light dark:text-slate-300">
+                            {lang === "hi"
+                              ? "पात्रता मानदंडों का सत्यापन किया जा रहा है। वर्तमान पात्रता आवश्यकताओं के लिए आधिकारिक स्रोत देखें।"
+                              : "Eligibility criteria are being verified. Check the official source for current eligibility requirements."}
+                          </p>
+                          {detailData.source_url && (
+                            <div>
+                              <a
+                                href={detailData.source_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-xs font-semibold text-teal-deep dark:text-amber-warm hover:underline inline-flex items-center gap-1"
+                              >
+                                <span>{t.viewOfficialSource}</span>
+                                <ExternalLink className="w-3 h-3" />
+                              </a>
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {/* Criteria Checklist & Stepper if approved criteria exist */}
+                      {detailData.criteria && detailData.criteria.length > 0 && (
+                        <div className="space-y-3 pt-3 border-t border-offwhite-border dark:border-offwhite-darkBorder">
+
+                          {/* "Am I eligible?" Stepper */}
+                          <div className="p-4 rounded-xl border border-offwhite-border dark:border-offwhite-darkBorder bg-offwhite/40 dark:bg-offwhite-dark/30 space-y-3">
+                            <div className="flex items-center justify-between">
+                              <span className="text-xs font-black font-heading text-teal-deep dark:text-amber-warm">
+                                {t.doIQualify}
+                              </span>
+                              {checkResult && (
+                                <span
+                                  className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-sm border ${
+                                    checkResult.status === "ELIGIBLE"
+                                      ? "bg-emerald-50 text-emerald-700 border-emerald-300"
+                                      : checkResult.status === "NOT_ELIGIBLE"
+                                      ? "bg-coral-50 text-coral border-coral/30"
+                                      : "bg-amber-50 text-amber-700 border-amber-300"
+                                  }`}
+                                >
+                                  {checkResult.status === "ELIGIBLE"
+                                    ? t.verdictEligible
+                                    : checkResult.status === "NOT_ELIGIBLE"
+                                    ? t.verdictNotEligible
+                                    : t.verdictNeedsInfo}
+                                </span>
+                              )}
+                            </div>
+
+                            {/* Interactive questions from checkResult */}
+                            {checkResult?.questions && checkResult.questions.length > stepperIndex && (
+                              <div className="space-y-2 pt-2 border-t border-offwhite-border dark:border-offwhite-darkBorder">
+                                {(() => {
+                                  const q = checkResult.questions[stepperIndex];
+                                  return (
+                                    <div className="space-y-2">
+                                      <p className="text-xs font-bold text-ink dark:text-white">
+                                        {q.label}
+                                      </p>
+                                      <div className="flex flex-wrap gap-2">
+                                        {q.options?.map((opt) => (
+                                          <button
+                                            key={opt}
+                                            disabled={stepperLoading}
+                                            onClick={() => handleAnswerStep(q.profile_field || "", opt)}
+                                            className="px-3 py-1.5 rounded-lg border border-offwhite-border dark:border-offwhite-darkBorder bg-white dark:bg-offwhite-darkSurface text-xs font-medium hover:border-amber-warm"
+                                          >
+                                            {opt}
+                                          </button>
+                                        ))}
+                                        {q.input_type === "yes_no" && (
+                                          <>
+                                            <button
+                                              disabled={stepperLoading}
+                                              onClick={() => handleAnswerStep(q.profile_field || "", true)}
+                                              className="px-4 py-1.5 rounded-lg border border-offwhite-border bg-white dark:bg-offwhite-darkSurface text-xs font-bold text-teal-deep hover:border-teal-deep"
+                                            >
+                                              {t.yes}
+                                            </button>
+                                            <button
+                                              disabled={stepperLoading}
+                                              onClick={() => handleAnswerStep(q.profile_field || "", false)}
+                                              className="px-4 py-1.5 rounded-lg border border-offwhite-border bg-white dark:bg-offwhite-darkSurface text-xs font-bold text-coral hover:border-coral"
+                                            >
+                                              {t.no}
+                                            </button>
+                                          </>
+                                        )}
+                                        <button
+                                          disabled={stepperLoading}
+                                          onClick={() => handleAnswerStep(q.profile_field || "", null, true)}
+                                          className="px-3 py-1.5 rounded-lg border border-dashed border-offwhite-border text-xs text-ink-muted hover:bg-offwhite"
+                                        >
+                                          {t.dontKnowBtn}
+                                        </button>
+                                      </div>
+                                    </div>
+                                  );
+                                })()}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      )}
                     </div>
                   )}
 
                   {/* Tab 2: Documents */}
                   {activeTab === "documents" && (
-                    <div className="space-y-3 pt-1">
+                    <div className="space-y-4 pt-1">
                       <h4 className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">
                         {t.documentsTitle}
                       </h4>
                       {detailData.documents.length === 0 ? (
-                        <p className="text-xs text-ink-muted">No specific documents specified.</p>
-                      ) : (
-                        <div className="space-y-2">
-                          {detailData.documents.map((doc) => (
-                            <div
-                              key={doc.id}
-                              className="p-3 rounded-lg border border-offwhite-border dark:border-offwhite-darkBorder bg-offwhite/50 dark:bg-offwhite-dark/40 flex items-start justify-between gap-3 text-xs"
-                            >
-                              <div className="space-y-1">
-                                <div className="font-bold text-ink dark:text-white flex items-center gap-1.5">
-                                  <FileText className="w-3.5 h-3.5 text-amber-warm shrink-0" />
-                                  <span>{doc.document_name}</span>
-                                </div>
-                                <p className="text-[11px] text-ink-muted">
-                                  {t.whereToObtain}: {doc.where_to_obtain}
-                                </p>
-                              </div>
-                              <span
-                                className={`text-[10px] font-bold px-2 py-0.5 rounded-sm uppercase ${
-                                  doc.is_mandatory
-                                    ? "bg-teal-50 text-teal-deep border border-teal-deep/20"
-                                    : "bg-offwhite text-ink-muted border border-offwhite-border"
-                                }`}
+                        <div className="p-4 rounded-xl border border-offwhite-border dark:border-offwhite-darkBorder bg-offwhite/40 dark:bg-offwhite-dark/30 space-y-2 text-xs">
+                          <p className="text-ink-light dark:text-slate-300">
+                            {lang === "hi"
+                              ? "अभी कोई दस्तावेज़ सूचीबद्ध नहीं हैं। आधिकारिक स्रोत देखें।"
+                              : "No documents listed yet. Check the official source."}
+                          </p>
+                          {detailData.source_url && detailData.source_url.trim() && (
+                            <div>
+                              <a
+                                href={detailData.source_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-xs font-semibold text-teal-deep dark:text-amber-warm hover:underline inline-flex items-center gap-1"
                               >
-                                {doc.is_mandatory ? t.mandatory : t.optional}
-                              </span>
+                                <span>{t.viewOfficialSource}</span>
+                                <ExternalLink className="w-3 h-3" />
+                              </a>
                             </div>
-                          ))}
+                          )}
+                        </div>
+                      ) : (
+                        <div className="space-y-4">
+                          <div className="space-y-2">
+                            {detailData.documents.map((doc) => (
+                              <div
+                                key={doc.id || doc.name}
+                                className="p-3.5 rounded-xl border border-[#E8E0D0] dark:border-[#2A3F35] bg-[#FDFBF7] dark:bg-[#0E1A14] flex items-start justify-between gap-3 text-xs"
+                              >
+                                <div className="space-y-1">
+                                  <div className="font-bold text-[#1A1A1A] dark:text-white flex items-center gap-2">
+                                    <CheckCircle2 className="w-4 h-4 text-[#1B4332] dark:text-[#C9A84C] shrink-0" />
+                                    <span>{doc.document_name || doc.name}</span>
+                                  </div>
+                                  {doc.where_to_obtain && (
+                                    <p className="text-[11px] text-[#5C5C5C] dark:text-slate-400">
+                                      <span className="font-semibold text-[#1B4332] dark:text-[#C9A84C]">Where to obtain (carry note): </span>
+                                      {doc.where_to_obtain}
+                                    </p>
+                                  )}
+                                </div>
+                                <span
+                                  className={`text-[10px] font-bold px-2 py-0.5 rounded-sm uppercase shrink-0 ${
+                                    doc.is_mandatory
+                                      ? "bg-[#1B4332]/10 text-[#1B4332] dark:bg-[#1B4332]/40 dark:text-[#C9A84C]"
+                                      : "bg-slate-100 dark:bg-slate-800 text-[#5C5C5C]"
+                                  }`}
+                                >
+                                  {doc.is_mandatory ? t.mandatory : t.optional}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+
+                          <p className="text-[11px] text-ink-muted italic pt-1">
+                            {t.documentsOriginalsNotice}
+                          </p>
+
+                          <div className="pt-2 flex items-center gap-3 flex-wrap border-t border-offwhite-border dark:border-offwhite-darkBorder">
+                            {detailData.apply_url && detailData.apply_url.trim() && (
+                              <div className="flex items-center gap-2">
+                                <a
+                                  href={detailData.apply_url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="py-2.5 px-4 rounded-xl bg-teal-deep text-white font-bold text-xs inline-flex items-center gap-1.5 hover:bg-teal-800 transition-all"
+                                >
+                                  <span>{t.officialApplicationPortal}</span>
+                                  <ExternalLink className="w-3.5 h-3.5" />
+                                </a>
+                                {detailData.apply_url.trim().toLowerCase().endsWith(".pdf") && (
+                                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                                    {t.opensPdfWarning}
+                                  </span>
+                                )}
+                              </div>
+                            )}
+                            {detailData.source_url && detailData.source_url.trim() && (
+                              <a
+                                href={detailData.source_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-xs font-semibold text-teal-deep dark:text-amber-warm hover:underline inline-flex items-center gap-1"
+                              >
+                                <span>{t.viewOfficialSource}</span>
+                                <ExternalLink className="w-3 h-3" />
+                              </a>
+                            )}
+                          </div>
                         </div>
                       )}
-
-                      <div className="pt-2">
-                        <Link
-                          href="/guides"
-                          className="p-3 rounded-lg border border-teal-deep/20 bg-teal-50/50 dark:bg-teal-900/20 text-xs flex items-center justify-between group hover:border-amber-warm transition-all"
-                        >
-                          <span className="text-ink dark:text-slate-200">
-                            {lang === "hi"
-                              ? "दस्तावेज़ तैयार करने में सहायता चाहिए? आधिकारिक प्रक्रिया देखें।"
-                              : "Need instructions for preparing official paperwork? Review step-by-step guides."}
-                          </span>
-                          <span className="font-bold text-teal-deep dark:text-amber-warm underline shrink-0">
-                            {t.guidesTitle} →
-                          </span>
-                        </Link>
-                      </div>
                     </div>
                   )}
 
                   {/* Tab 3: Apply */}
                   {activeTab === "apply" && (
                     <div className="space-y-4 pt-1">
-                      <div className="space-y-2 text-xs text-ink-light dark:text-slate-300">
-                        <h4 className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+                      <div className="space-y-2.5 text-xs text-[#1A1A1A] dark:text-slate-300">
+                        <h4 className="text-[11px] font-bold uppercase tracking-wider text-[#5C5C5C] dark:text-slate-400">
                           {t.howToApply}
                         </h4>
-                        <p>
-                          1. Review eligibility criteria and ensure mandatory documents are prepared.
-                        </p>
-                        <p>
-                          2. Click the official government portal link below to submit your application.
-                        </p>
+                        <div className="p-3 rounded-lg border border-[#E8E0D0] dark:border-[#2A3F35] bg-[#FDFBF7] dark:bg-[#0E1A14] flex items-start gap-2.5">
+                          <span className="w-5 h-5 rounded-full bg-[#1B4332] text-white flex items-center justify-center font-bold text-xs shrink-0">1</span>
+                          <p>Review eligibility criteria and ensure mandatory documents are prepared.</p>
+                        </div>
+                        <div className="p-3 rounded-lg border border-[#E8E0D0] dark:border-[#2A3F35] bg-[#FDFBF7] dark:bg-[#0E1A14] flex items-start gap-2.5">
+                          <span className="w-5 h-5 rounded-full bg-[#1B4332] text-white flex items-center justify-center font-bold text-xs shrink-0">2</span>
+                          <p>Click the official government portal link below to submit your application.</p>
+                        </div>
+                        <div className="p-3 rounded-lg border border-[#E8E0D0] dark:border-[#2A3F35] bg-[#FDFBF7] dark:bg-[#0E1A14] flex items-start gap-2.5">
+                          <span className="w-5 h-5 rounded-full bg-[#1B4332] text-white flex items-center justify-center font-bold text-xs shrink-0">3</span>
+                          <p>Submit the scheme application and note down the registration/acknowledgment number.</p>
+                        </div>
                       </div>
 
-                      <div className="pt-2">
-                        <a
-                          href={detailData.apply_url || detailData.source_url || "#"}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="w-full py-3 px-4 rounded-xl bg-teal-deep text-white font-extrabold text-xs flex items-center justify-center gap-2 hover:bg-teal-800 shadow-xs transition-all"
-                        >
-                          <span>{t.applyNow}</span>
-                          <ExternalLink className="w-3.5 h-3.5" />
-                        </a>
-                      </div>
+                      {detailData.apply_url && detailData.apply_url.trim() && (
+                        <div className="pt-2 flex items-center gap-2 flex-wrap">
+                          <a
+                            href={detailData.apply_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="w-full py-3.5 px-4 rounded-xl bg-[#1B4332] text-white font-extrabold text-xs flex items-center justify-center gap-2 hover:bg-[#122e22] shadow-sm transition-all"
+                          >
+                            <span>{lang === "hi" ? "आधिकारिक पोर्टल पर आवेदन करें" : "Apply on Official Portal"}</span>
+                            <ExternalLink className="w-4 h-4 text-[#C9A84C]" />
+                          </a>
+                          {detailData.apply_url.trim().toLowerCase().endsWith(".pdf") && (
+                            <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                              {t.opensPdfWarning}
+                            </span>
+                          )}
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
@@ -857,17 +909,37 @@ function SchemesDirectoryContent() {
               {detailData.benefit_summary}
             </p>
 
-            <div className="pt-2 flex gap-2">
-              <a
-                href={detailData.apply_url || detailData.source_url || "#"}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex-1 py-2.5 px-3 rounded-lg bg-teal-deep text-white text-xs font-bold text-center flex items-center justify-center gap-1.5"
-              >
-                <span>{t.applyNow}</span>
-                <ExternalLink className="w-3.5 h-3.5" />
-              </a>
-            </div>
+            {detailData.apply_url && detailData.apply_url.trim() && (
+              <div className="pt-2 flex items-center gap-2 flex-wrap">
+                <a
+                  href={detailData.apply_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex-1 py-2.5 px-3 rounded-lg bg-teal-deep text-white text-xs font-bold text-center flex items-center justify-center gap-1.5"
+                >
+                  <span>{t.applyNow}</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+                {detailData.apply_url.trim().toLowerCase().endsWith(".pdf") && (
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                    {t.opensPdfWarning}
+                  </span>
+                )}
+              </div>
+            )}
+            {detailData.source_url && detailData.source_url.trim() && (
+              <div className="pt-1">
+                <a
+                  href={detailData.source_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs font-semibold text-teal-deep dark:text-amber-warm hover:underline inline-flex items-center gap-1"
+                >
+                  <span>{t.viewOfficialSource}</span>
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+              </div>
+            )}
           </div>
         </div>
       )}

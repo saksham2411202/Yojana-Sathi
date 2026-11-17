@@ -2,29 +2,42 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import {
-  Compass,
-  Globe,
-  Menu,
-  Search,
-  Sparkles,
-  X,
-} from "lucide-react";
+import { usePathname } from "next/navigation";
+import { Menu, Search, X } from "lucide-react";
 import { ThemeToggle } from "./ThemeToggle";
 import { CommandPalette } from "./CommandPalette";
-import { Language, UIStrings } from "@/lib/strings";
+import { Language, STRINGS, UIStrings } from "@/lib/strings";
 
 interface NavbarProps {
-  lang: Language;
-  onLanguageToggle: () => void;
-  t: UIStrings;
+  lang?: Language;
+  onLanguageToggle?: () => void;
+  t?: UIStrings;
 }
 
-export function Navbar({ lang, onLanguageToggle, t }: NavbarProps) {
+export function Navbar({ lang: propLang, onLanguageToggle: propToggle, t: propT }: NavbarProps) {
+  const pathname = usePathname();
+  const [lang, setLang] = useState<Language>(propLang || "en");
   const [isCommandOpen, setIsCommandOpen] = useState(false);
-  const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
 
-  // Global keydown for Ctrl+K
+  useEffect(() => {
+    if (propLang) {
+      setLang(propLang);
+      return;
+    }
+    const saved = sessionStorage.getItem("yojana_lang") as Language | null;
+    if (saved) setLang(saved);
+  }, [propLang]);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setIsScrolled(window.scrollY > 50);
+    };
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
@@ -36,152 +49,219 @@ export function Navbar({ lang, onLanguageToggle, t }: NavbarProps) {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
+  // Close mobile drawer on route change
+  useEffect(() => {
+    setMobileDrawerOpen(false);
+  }, [pathname]);
+
+  const handleLanguageToggle = () => {
+    if (propToggle) {
+      propToggle();
+    } else {
+      const next: Language = lang === "en" ? "hi" : "en";
+      setLang(next);
+      sessionStorage.setItem("yojana_lang", next);
+      window.dispatchEvent(new Event("storage"));
+    }
+  };
+
+  const t = propT || STRINGS[lang];
+
   const navLinks = [
-    { href: "/services", label: "Services" },
-    { href: "/schemes", label: "Schemes" },
-    { href: "/match", label: "Eligibility" },
-    { href: "/faqs", label: "FAQs" },
-    { href: "/about", label: "About" },
+    { href: "/", label: lang === "hi" ? "होम" : "Home" },
+    { href: "/schemes", label: lang === "hi" ? "योजनाएं" : "Schemes" },
+    { href: "/match", label: lang === "hi" ? "पात्रता जांच" : "Check Eligibility" },
+    { href: "/guides", label: lang === "hi" ? "मार्गदर्शिका" : "Guides" },
+    { href: "/faqs", label: lang === "hi" ? "प्रश्नोत्तरी" : "FAQs" },
+    { href: "/about", label: lang === "hi" ? "परिचय" : "About" },
   ];
+
+  const isActive = (href: string) => {
+    if (href === "/") return pathname === "/";
+    return pathname?.startsWith(href);
+  };
 
   return (
     <>
-      <nav className="sticky top-0 z-40 w-full backdrop-blur-md bg-white/80 dark:bg-slate-950/80 border-b border-slate-200/80 dark:border-slate-800 transition-colors">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-          {/* Brand Logo */}
-          <Link href="/" className="flex items-center gap-2.5 group shrink-0">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 via-indigo-600 to-amber-500 p-0.5 shadow-md shadow-blue-500/20 group-hover:scale-105 transition-transform">
-              <div className="w-full h-full bg-white dark:bg-slate-950 rounded-[10px] flex items-center justify-center text-blue-600 dark:text-blue-400">
-                <Sparkles className="w-4 h-4" />
-              </div>
+      <header
+        className={`sticky top-0 z-50 w-full bg-white dark:bg-[#162820] border-b border-[#E8E0D0] dark:border-[#2A3F35] transition-all duration-200 ${
+          isScrolled ? "shadow-md" : ""
+        }`}
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+          {/* LEFT: Logo & Brand */}
+          <Link href="/" className="flex items-center gap-2.5 shrink-0 group">
+            <div className="w-8 h-8 rounded-full bg-[#1B4332] text-white flex items-center justify-center font-heading font-black text-xs tracking-wider shadow-xs">
+              YS
             </div>
-            <div>
-              <span className="text-base font-black tracking-tight text-slate-900 dark:text-white font-heading block leading-none">
-                {t.appTitle}
+            <div className="flex flex-col">
+              <span className="font-heading font-bold text-base text-[#1A1A1A] dark:text-[#F5F0E8] leading-tight group-hover:text-[#1B4332] dark:group-hover:text-[#C9A84C] transition-colors">
+                Yojana Saathi
               </span>
-              <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block mt-0.5">
-                Govt Welfare Portal
+              <span className="text-[10px] text-[#5C5C5C] dark:text-[#A0AEC0] font-medium leading-none hidden sm:inline">
+                Official Directory
               </span>
             </div>
           </Link>
 
-          {/* Desktop Nav Links */}
-          <div className="hidden lg:flex items-center gap-6 text-xs font-bold text-slate-600 dark:text-slate-300">
-            {navLinks.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
-              >
-                {link.label}
-              </Link>
-            ))}
-          </div>
+          {/* CENTER: Desktop Navigation */}
+          <nav className="hidden md:flex items-center gap-6 lg:gap-8 text-sm font-medium">
+            {navLinks.map((item) => {
+              const active = isActive(item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={`py-1 transition-colors duration-150 ${
+                    active
+                      ? "text-[#1B4332] dark:text-[#C9A84C] font-bold border-b-2 border-[#E07B39]"
+                      : "text-[#5C5C5C] dark:text-[#A0AEC0] hover:text-[#1B4332] dark:hover:text-[#F5F0E8]"
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+          </nav>
 
-          {/* Search box trigger with Ctrl+K */}
-          <button
-            onClick={() => setIsCommandOpen(true)}
-            className="hidden sm:flex items-center gap-2.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/80 text-slate-400 hover:border-slate-300 dark:hover:border-slate-700 text-xs transition-all shadow-2xs"
-          >
-            <Search className="w-3.5 h-3.5" />
-            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Search schemes...</span>
-            <kbd className="px-1.5 py-0.5 text-[9px] font-bold bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded text-slate-500">
-              Ctrl+K
-            </kbd>
-          </button>
-
-          {/* Right Controls */}
-          <div className="flex items-center gap-2">
+          {/* RIGHT: Search, Language, Theme, Mobile toggle */}
+          <div className="flex items-center gap-2 sm:gap-3">
+            {/* Ctrl+K Search Pill */}
             <button
               onClick={() => setIsCommandOpen(true)}
-              className="sm:hidden p-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300"
-              aria-label="Search"
+              className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full border border-[#E8E0D0] dark:border-[#2A3F35] bg-[#FDFAF5] dark:bg-[#0F1F18] text-xs text-[#5C5C5C] dark:text-[#A0AEC0] hover:border-[#E07B39] transition-all cursor-pointer"
+              title="Search schemes (Ctrl+K)"
             >
-              <Search className="w-4 h-4" />
+              <Search className="w-3.5 h-3.5 text-[#5C5C5C] dark:text-[#A0AEC0]" />
+              <span className="text-[11px]">{lang === "hi" ? "खोजें..." : "Search..."}</span>
+              <kbd className="text-[9px] font-mono font-bold bg-[#E8E0D0]/60 dark:bg-[#2A3F35] text-[#1A1A1A] dark:text-[#F5F0E8] px-1.5 py-0.5 rounded">
+                Ctrl+K
+              </kbd>
             </button>
 
-            <Link
-              href="/match"
-              className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-xs shadow-xs transition-all active:scale-95"
-            >
-              <Compass className="w-3.5 h-3.5" />
-              <span>{t.heroCheckEligibility}</span>
-            </Link>
-
+            {/* Language toggle button */}
             <button
-              onClick={onLanguageToggle}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-xs shadow-xs transition-all"
+              onClick={handleLanguageToggle}
+              className="px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full border border-[#E8E0D0] dark:border-[#2A3F35] bg-white dark:bg-[#162820] text-xs font-bold text-[#1B4332] dark:text-[#C9A84C] hover:border-[#E07B39] transition-all"
+              title="Switch Language"
             >
-              <Globe className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
-              <span>{lang === "en" ? "हिन्दी" : "English"}</span>
+              {lang === "en" ? "हिन्दी" : "English"}
             </button>
 
+            {/* Dark Mode Icon */}
             <ThemeToggle />
 
-            {/* Mobile hamburger trigger */}
+            {/* Mobile Hamburger Button */}
             <button
-              onClick={() => setIsMobileDrawerOpen(true)}
-              className="lg:hidden p-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300"
-              aria-label="Open menu"
+              onClick={() => setMobileDrawerOpen((prev) => !prev)}
+              className="md:hidden p-2 rounded-xl text-[#1A1A1A] dark:text-[#F5F0E8] hover:bg-[#FDFAF5] dark:hover:bg-[#0F1F18]"
+              aria-label="Toggle menu"
             >
-              <Menu className="w-4 h-4" />
+              {mobileDrawerOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
           </div>
         </div>
-      </nav>
+      </header>
 
-      {/* Command Palette */}
+      {/* MOBILE LEFT DRAWER */}
+      {mobileDrawerOpen && (
+        <div className="fixed inset-0 z-50 md:hidden flex">
+          {/* Backdrop */}
+          <div
+            className="fixed inset-0 bg-black/50 backdrop-blur-xs transition-opacity"
+            onClick={() => setMobileDrawerOpen(false)}
+          />
+
+          {/* Drawer content */}
+          <div className="relative w-72 max-w-[80vw] h-full bg-white dark:bg-[#162820] border-r border-[#E8E0D0] dark:border-[#2A3F35] p-6 flex flex-col justify-between shadow-2xl z-10 animate-in slide-in-from-left duration-200">
+            <div className="space-y-6">
+              {/* Drawer header */}
+              <div className="flex items-center justify-between pb-4 border-b border-[#E8E0D0] dark:border-[#2A3F35]">
+                <Link
+                  href="/"
+                  onClick={() => setMobileDrawerOpen(false)}
+                  className="flex items-center gap-2.5"
+                >
+                  <div className="w-8 h-8 rounded-full bg-[#1B4332] text-white flex items-center justify-center font-heading font-black text-xs">
+                    YS
+                  </div>
+                  <div>
+                    <div className="font-heading font-bold text-sm text-[#1A1A1A] dark:text-[#F5F0E8]">
+                      Yojana Saathi
+                    </div>
+                    <div className="text-[10px] text-[#5C5C5C] dark:text-[#A0AEC0]">
+                      Official Directory
+                    </div>
+                  </div>
+                </Link>
+                <button
+                  onClick={() => setMobileDrawerOpen(false)}
+                  className="p-1 rounded-lg text-[#5C5C5C] hover:text-[#1A1A1A]"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              {/* Mobile Search button */}
+              <button
+                onClick={() => {
+                  setMobileDrawerOpen(false);
+                  setIsCommandOpen(true);
+                }}
+                className="w-full flex items-center justify-between px-3 py-2 rounded-xl border border-[#E8E0D0] dark:border-[#2A3F35] bg-[#FDFAF5] dark:bg-[#0F1F18] text-xs text-[#5C5C5C]"
+              >
+                <span className="flex items-center gap-2">
+                  <Search className="w-3.5 h-3.5" />
+                  <span>{lang === "hi" ? "योजनाएं खोजें..." : "Search schemes..."}</span>
+                </span>
+                <kbd className="text-[9px] font-mono font-bold bg-[#E8E0D0]/60 dark:bg-[#2A3F35] px-1 rounded">
+                  Ctrl+K
+                </kbd>
+              </button>
+
+              {/* Nav links */}
+              <nav className="flex flex-col space-y-1">
+                {navLinks.map((item) => {
+                  const active = isActive(item.href);
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={() => setMobileDrawerOpen(false)}
+                      className={`px-3 py-2.5 rounded-xl text-sm font-semibold transition-all ${
+                        active
+                          ? "bg-[#FFF8F3] dark:bg-[#2A3F35] text-[#1B4332] dark:text-[#C9A84C] border-l-4 border-[#E07B39]"
+                          : "text-[#5C5C5C] dark:text-[#A0AEC0] hover:bg-[#FDFAF5] dark:hover:bg-[#0F1F18] hover:text-[#1A1A1A] dark:hover:text-[#F5F0E8]"
+                      }`}
+                    >
+                      {item.label}
+                    </Link>
+                  );
+                })}
+              </nav>
+            </div>
+
+            {/* Bottom info */}
+            <div className="pt-4 border-t border-[#E8E0D0] dark:border-[#2A3F35] flex items-center justify-between text-xs text-[#5C5C5C]">
+              <span>© 2026 Yojana Saathi</span>
+              <button
+                onClick={handleLanguageToggle}
+                className="text-xs font-bold px-2 py-1 rounded border border-[#E8E0D0] text-[#1B4332] dark:text-[#C9A84C]"
+              >
+                {lang === "en" ? "हिन्दी" : "English"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Global Command Palette */}
       <CommandPalette
         isOpen={isCommandOpen}
         onClose={() => setIsCommandOpen(false)}
         lang={lang}
         t={t}
       />
-
-      {/* Mobile Hamburger Drawer */}
-      {isMobileDrawerOpen && (
-        <div className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-xs lg:hidden animate-in fade-in duration-150">
-          <div className="w-72 bg-white dark:bg-slate-900 h-full p-6 flex flex-col justify-between shadow-2xl animate-in slide-in-from-right duration-200">
-            <div className="space-y-6">
-              <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
-                <span className="font-black text-slate-900 dark:text-white font-heading">
-                  {t.appTitle}
-                </span>
-                <button
-                  onClick={() => setIsMobileDrawerOpen(false)}
-                  className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              <div className="space-y-3">
-                {navLinks.map((link) => (
-                  <Link
-                    key={link.href}
-                    href={link.href}
-                    onClick={() => setIsMobileDrawerOpen(false)}
-                    className="block p-2.5 rounded-xl text-sm font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-                  >
-                    {link.label}
-                  </Link>
-                ))}
-              </div>
-            </div>
-
-            <div className="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-3">
-              <Link
-                href="/match"
-                onClick={() => setIsMobileDrawerOpen(false)}
-                className="w-full py-3 rounded-xl bg-blue-600 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm text-center"
-              >
-                <Compass className="w-4 h-4" />
-                <span>{t.heroCheckEligibility}</span>
-              </Link>
-            </div>
-          </div>
-        </div>
-      )}
     </>
   );
 }

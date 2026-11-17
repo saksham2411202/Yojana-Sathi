@@ -115,17 +115,16 @@ export interface UIStrings {
   unverifiedFootnote: string;
   almostEligibleTitle: string;
   almostEligibleSubtitle: string;
-  appTrackerTitle: string;
-  statusNotStarted: string;
-  statusDocsReady: string;
-  statusApplied: string;
-  statusReceived: string;
-  filterMyApplications: string;
+  opensPdfWarning: string;
+  viewOfficialSource: string;
   allSchemes: string;
   freshnessFresh: string;
   freshnessOk: string;
   freshnessStale: string;
   reportWrongInfo: string;
+  eligibilityDisclaimer: string;
+  documentsOriginalsNotice: string;
+  officialApplicationPortal: string;
 }
 
 export const STRINGS: Record<Language, UIStrings> = {
@@ -244,17 +243,16 @@ export const STRINGS: Record<Language, UIStrings> = {
     unverifiedFootnote: "* Excludes {count} eligible scheme(s) without an audited monetary amount",
     almostEligibleTitle: "Almost Eligible",
     almostEligibleSubtitle: "Schemes separated by only one remaining condition",
-    appTrackerTitle: "Application Tracker",
-    statusNotStarted: "Not started",
-    statusDocsReady: "Documents ready",
-    statusApplied: "Applied",
-    statusReceived: "Received",
-    filterMyApplications: "My applications",
+    opensPdfWarning: "Opens PDF",
+    viewOfficialSource: "View official source",
     allSchemes: "All schemes",
     freshnessFresh: "Audited <30d",
     freshnessOk: "Verified <90d",
     freshnessStale: "Needs review",
     reportWrongInfo: "Report incorrect info",
+    eligibilityDisclaimer: "These criteria are indicative. Final eligibility is decided by the official office.",
+    documentsOriginalsNotice: "Carry originals and self-attested photocopies of all documents.",
+    officialApplicationPortal: "Official Application Portal",
   },
   hi: {
     appTitle: "योजना साथी",
@@ -371,16 +369,15 @@ export const STRINGS: Record<Language, UIStrings> = {
     unverifiedFootnote: "* {count} योजनाओं को छोड़कर जिनकी मौद्रिक राशि असत्यापित है",
     almostEligibleTitle: "पात्रता के निकट",
     almostEligibleSubtitle: "योजनाएं जहां केवल एक शर्त पूरी होनी बाकी है",
-    appTrackerTitle: "आवेदन ट्रैकर",
-    statusNotStarted: "आरंभ नहीं",
-    statusDocsReady: "दस्तावेज़ तैयार",
-    statusApplied: "आवेदन किया",
-    statusReceived: "स्वीकृत व प्राप्त",
-    filterMyApplications: "मेरे आवेदन",
+    opensPdfWarning: "PDF खुलेगा",
+    viewOfficialSource: "आधिकारिक स्रोत देखें",
     allSchemes: "सभी योजनाएं",
     freshnessFresh: "ताज़ा (<30 दिन)",
     freshnessOk: "सत्यापित (<90 दिन)",
     freshnessStale: "समीक्षा अपेक्षित",
     reportWrongInfo: "त्रुटि रिपोर्ट करें",
+    eligibilityDisclaimer: "ये मानदंड सांकेतिक हैं। अंतिम पात्रता का निर्णय संबंधित कार्यालय करेगा।",
+    documentsOriginalsNotice: "सभी दस्तावेजों की मूल प्रति और स्वयं सत्यापित फोटोकॉपी साथ लाएं।",
+    officialApplicationPortal: "आधिकारिक आवेदन पोर्टल",
   },
 };

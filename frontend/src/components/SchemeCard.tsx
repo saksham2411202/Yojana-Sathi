@@ -125,33 +125,56 @@ export function SchemeCard({ scheme, t, onCheckEligibility }: SchemeCardProps) {
         </div>
       </div>
 
-      {/* Two Buttons: Check eligibility + Apply now */}
-      <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center gap-2">
-        <button
-          onClick={() => onCheckEligibility(scheme)}
-          className="flex-1 py-2.5 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-all"
-        >
-          <CheckCircle className="w-3.5 h-3.5" />
-          <span>{t.checkEligibilityBtn}</span>
-        </button>
+      {/* Actions */}
+      <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => onCheckEligibility(scheme)}
+            className="flex-1 py-2.5 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-all"
+          >
+            <CheckCircle className="w-3.5 h-3.5" />
+            <span>{t.checkEligibilityBtn}</span>
+          </button>
 
-        {scheme.apply_url ? (
-          <a
-            href={scheme.apply_url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="py-2.5 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-all"
-          >
-            <span>{t.applyNow}</span>
-            <ExternalLink className="w-3 h-3" />
-          </a>
-        ) : (
-          <Link
-            href={`/schemes/${scheme.id}`}
-            className="py-2.5 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs flex items-center justify-center gap-1 active:scale-95 transition-all"
-          >
-            <span>{t.viewDetails}</span>
-          </Link>
+          {scheme.apply_url && scheme.apply_url.trim() ? (
+            <div className="flex items-center gap-1.5">
+              <a
+                href={scheme.apply_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="py-2.5 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-all"
+              >
+                <span>{t.applyNow}</span>
+                <ExternalLink className="w-3 h-3" />
+              </a>
+              {scheme.apply_url.trim().toLowerCase().endsWith(".pdf") && (
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                  {t.opensPdfWarning}
+                </span>
+              )}
+            </div>
+          ) : (
+            <Link
+              href={`/schemes/${scheme.id}`}
+              className="py-2.5 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs flex items-center justify-center gap-1 active:scale-95 transition-all"
+            >
+              <span>{t.viewDetails}</span>
+            </Link>
+          )}
+        </div>
+
+        {scheme.source_url && scheme.source_url.trim() && (
+          <div className="pt-1 text-right">
+            <a
+              href={scheme.source_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[11px] font-semibold text-blue-600 dark:text-blue-400 hover:underline inline-flex items-center gap-1"
+            >
+              <span>{t.viewOfficialSource}</span>
+              <ExternalLink className="w-2.5 h-2.5" />
+            </a>
+          </div>
         )}
       </div>
     </div>

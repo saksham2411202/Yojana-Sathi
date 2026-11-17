@@ -81,8 +81,8 @@ export default function FAQsPage() {
     <div className="min-h-screen flex flex-col bg-offwhite dark:bg-offwhite-dark text-ink dark:text-slate-100 dot-grid transition-colors">
       <NavigationRail lang={lang} onLanguageToggle={handleLanguageToggle} t={t} />
 
-      <div className="flex-1 md:pl-60 flex flex-col justify-between">
-        <main className="max-w-4xl w-full mx-auto px-4 sm:px-8 py-8 space-y-8">
+      <div className="w-full flex-1 flex flex-col justify-between">
+        <main className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 space-y-8">
           {/* Header */}
           <div className="space-y-2">
             <span className="text-[11px] font-black uppercase tracking-widest text-teal-deep dark:text-amber-warm bg-teal-50 dark:bg-teal-900/40 px-2.5 py-1 rounded-md border border-teal-deep/20">

@@ -31,6 +31,7 @@ export interface SchemeSummary {
   name: string;
   benefit_summary: string;
   source_url?: string | null;
+  apply_url?: string | null;
   last_verified?: string | null;
   freshness?: "fresh" | "ok" | "stale" | string;
   benefit_amount_yearly?: number | null;
@@ -45,6 +46,7 @@ export interface MatchesData {
 
 export interface DocumentItem {
   id: number;
+  name?: string;
   document_name: string;
   where_to_obtain: string;
   is_mandatory: boolean;
@@ -59,7 +61,7 @@ export interface SchemeDetailData {
   benefit_summary: string;
   source_url?: string | null;
   apply_url?: string | null;
-  eligibility_summary?: string | null;
+  eligibility_summary?: string | string[] | null;
   documents_note?: string | null;
   last_verified?: string | null;
   freshness?: "fresh" | "ok" | "stale" | string;

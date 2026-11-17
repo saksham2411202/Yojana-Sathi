@@ -1,5 +1,7 @@
 "use client";
 
+export const dynamic = "force-dynamic";
+
 import React, { useEffect, useState, useRef } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -195,8 +197,8 @@ export default function GuideDetailPage() {
         <NavigationRail lang={lang} onLanguageToggle={handleLanguageToggle} t={t} />
       </div>
 
-      <div className="flex-1 md:pl-60 flex flex-col justify-between print:pl-0">
-        <main className="max-w-6xl w-full mx-auto px-4 sm:px-8 py-8 space-y-8">
+      <div className="w-full flex-1 flex flex-col justify-between print:pl-0">
+        <main className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 space-y-8">
           {/* Back button */}
           <div className="print:hidden">
             <Link
