@@ -125,6 +125,31 @@ export interface UIStrings {
   eligibilityDisclaimer: string;
   documentsOriginalsNotice: string;
   officialApplicationPortal: string;
+  quizTitle: string;
+  quizSubtitle: string;
+  questionOf: string;
+  skipDontKnow: string;
+  bestFitTitle: string;
+  bestFitSubtitle: string;
+  exactFitTitle: string;
+  exactFitBadge: string;
+  possibleMatchTitle: string;
+  weNeedPrefix: string;
+  whyYouMatch: string;
+  whyNotOthers: string;
+  failedConditionLabel: string;
+  requiredDocsLabel: string;
+  noDocsListed: string;
+  officialSiteBtn: string;
+  viewDetailsBtn: string;
+  quizDisclaimer: string;
+  startOverBtn: string;
+  editAnswersBtn: string;
+  emptyMatchesTitle: string;
+  emptyMatchesSubtitle: string;
+  browseAllSchemesBtn: string;
+  perYear: string;
+  orEnterExact: string;
 }
 
 export const STRINGS: Record<Language, UIStrings> = {
@@ -253,6 +278,31 @@ export const STRINGS: Record<Language, UIStrings> = {
     eligibilityDisclaimer: "These criteria are indicative. Final eligibility is decided by the official office.",
     documentsOriginalsNotice: "Carry originals and self-attested photocopies of all documents.",
     officialApplicationPortal: "Official Application Portal",
+    quizTitle: "Check Eligibility",
+    quizSubtitle: "Answer 4–5 quick questions to see which government schemes fit you.",
+    questionOf: "Question {current} of {total}",
+    skipDontKnow: "Skip / I don't know",
+    bestFitTitle: "Best fit for you",
+    bestFitSubtitle: "Ranked using your answers and approved official eligibility rules.",
+    exactFitTitle: "Exact fit",
+    exactFitBadge: "Eligible",
+    possibleMatchTitle: "Possible match",
+    weNeedPrefix: "We need:",
+    whyYouMatch: "Why you match:",
+    whyNotOthers: "Why not others?",
+    failedConditionLabel: "Condition not met:",
+    requiredDocsLabel: "Required documents:",
+    noDocsListed: "Check official site for document details",
+    officialSiteBtn: "Official site",
+    viewDetailsBtn: "View details",
+    quizDisclaimer: "Based on your answers and official rules. Final eligibility is decided by the department.",
+    startOverBtn: "Start over",
+    editAnswersBtn: "Edit my answers",
+    emptyMatchesTitle: "No matching schemes found for these answers",
+    emptyMatchesSubtitle: "You can edit your answers or browse all government schemes in the directory.",
+    browseAllSchemesBtn: "Browse all schemes",
+    perYear: "/ year",
+    orEnterExact: "Or enter an exact number",
   },
   hi: {
     appTitle: "योजना साथी",
@@ -379,5 +429,30 @@ export const STRINGS: Record<Language, UIStrings> = {
     eligibilityDisclaimer: "ये मानदंड सांकेतिक हैं। अंतिम पात्रता का निर्णय संबंधित कार्यालय करेगा।",
     documentsOriginalsNotice: "सभी दस्तावेजों की मूल प्रति और स्वयं सत्यापित फोटोकॉपी साथ लाएं।",
     officialApplicationPortal: "आधिकारिक आवेदन पोर्टल",
+    quizTitle: "पात्रता जांचें",
+    quizSubtitle: "अपने लिए उपयुक्त सरकारी योजनाएं जानने के लिए 4–5 आसान प्रश्नों के उत्तर दें।",
+    questionOf: "प्रश्न {current} / {total}",
+    skipDontKnow: "छोड़ें / मुझे नहीं पता",
+    bestFitTitle: "आपके लिए सबसे उपयुक्त योजनाएं",
+    bestFitSubtitle: "आपके उत्तरों और स्वीकृत आधिकारिक नियमों के आधार पर परिणाम।",
+    exactFitTitle: "सटीक मिलान",
+    exactFitBadge: "पात्र",
+    possibleMatchTitle: "संभावित मिलान",
+    weNeedPrefix: "आवश्यक जानकारी:",
+    whyYouMatch: "आप क्यों पात्र हैं:",
+    whyNotOthers: "अन्य योजनाएं क्यों नहीं?",
+    failedConditionLabel: "पूर्ण न हुई शर्त:",
+    requiredDocsLabel: "आवश्यक दस्तावेज़:",
+    noDocsListed: "दस्तावेज़ विवरण के लिए आधिकारिक वेबसाइट देखें",
+    officialSiteBtn: "आधिकारिक वेबसाइट",
+    viewDetailsBtn: "विवरण देखें",
+    quizDisclaimer: "आपके उत्तरों और आधिकारिक नियमों पर आधारित। अंतिम पात्रता का निर्णय संबंधित विभाग द्वारा किया जाएगा।",
+    startOverBtn: "फिर से शुरू करें",
+    editAnswersBtn: "उत्तर बदलें",
+    emptyMatchesTitle: "इन उत्तरों के लिए कोई मेल खाने वाली योजना नहीं मिली",
+    emptyMatchesSubtitle: "आप अपने उत्तर बदल सकते हैं या निर्देशिका में सभी सरकारी योजनाएं देख सकते हैं।",
+    browseAllSchemesBtn: "सभी योजनाएं देखें",
+    perYear: "/ वर्ष",
+    orEnterExact: "या सटीक संख्या दर्ज करें",
   },
 };

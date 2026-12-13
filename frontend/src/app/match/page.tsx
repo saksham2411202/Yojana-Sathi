@@ -1,907 +1,754 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import {
-  AlertCircle,
   ArrowLeft,
+  CheckCircle2,
   ChevronDown,
   ChevronRight,
-  Download,
   ExternalLink,
   FileText,
-  GraduationCap,
-  HeartPulse,
   HelpCircle,
+  Pencil,
   RefreshCw,
-  Tractor,
+  RotateCcw,
+  ShieldCheck,
+  Sparkles,
 } from "lucide-react";
 import {
-  ChecklistItem,
   createSession,
-  fetchChecklist,
   fetchMatches,
-  fetchNeeds,
   fetchNextQuestion,
-  fetchSchemeDetail,
-  fetchSessionInsights,
-  getExportPdfUrl,
   MatchesData,
-  NeedItem,
   NextQuestionData,
-  SchemeDetailData,
-  SessionInsightsData,
+  SchemeSummary,
   submitAnswer,
   undoLastAnswer,
-  updateSessionNeeds,
 } from "@/lib/api";
 import { Language, STRINGS } from "@/lib/strings";
 import { NavigationRail } from "@/components/NavigationRail";
 import { Footer } from "@/components/Footer";
 
-type Step = "language" | "needs" | "question" | "results" | "detail";
+type QuizPhase = "loading" | "question" | "results";
+
+interface QuickOption {
+  labelEn: string;
+  labelHi: string;
+  value: number;
+}
+
+const NUMERIC_QUICK_OPTIONS: Record<string, QuickOption[]> = {
+  age: [
+    { labelEn: "Under 18 years", labelHi: "18 वर्ष से कम", value: 16 },
+    { labelEn: "18 – 25 years", labelHi: "18 – 25 वर्ष", value: 22 },
+    { labelEn: "26 – 40 years", labelHi: "26 – 40 वर्ष", value: 32 },
+    { labelEn: "41 – 59 years", labelHi: "41 – 59 वर्ष", value: 50 },
+    { labelEn: "60 years or above", labelHi: "60 वर्ष या अधिक", value: 65 },
+  ],
+  annual_income: [
+    { labelEn: "Up to ₹1,00,000", labelHi: "₹1,00,000 तक", value: 80000 },
+    { labelEn: "₹1,00,001 – ₹2,50,000", labelHi: "₹1,00,001 – ₹2,50,000", value: 200000 },
+    { labelEn: "₹2,50,001 – ₹5,00,000", labelHi: "₹2,50,001 – ₹5,00,000", value: 350000 },
+    { labelEn: "Above ₹5,00,000", labelHi: "₹5,00,000 से अधिक", value: 600000 },
+  ],
+  land_holding_hectares: [
+    { labelEn: "No agricultural land", labelHi: "कोई कृषि भूमि नहीं", value: 0 },
+    { labelEn: "Up to 1 hectare", labelHi: "1 हेक्टेयर तक", value: 0.8 },
+    { labelEn: "1 – 2 hectares", labelHi: "1 – 2 हेक्टेयर", value: 1.5 },
+    { labelEn: "More than 2 hectares", labelHi: "2 हेक्टेयर से अधिक", value: 3.0 },
+  ],
+};
+
+const CHOICE_LABELS: Record<string, { en: string; hi: string }> = {
+  farmer: { en: "Farmer / Agricultural worker", hi: "किसान / कृषि श्रमिक" },
+  student: { en: "Student", hi: "विद्यार्थी / छात्र" },
+  salaried: { en: "Salaried employee", hi: "वेतनभोगी कर्मचारी" },
+  self_employed: { en: "Self-employed / Business", hi: "स्वरोजगार / व्यवसाय" },
+  unemployed: { en: "Unemployed / Seeking work", hi: "बेरोजगार / काम की तलाश" },
+  other: { en: "Other", hi: "अन्य" },
+  GEN: { en: "General / Unreserved", hi: "सामान्य / अनारक्षित" },
+  OBC: { en: "OBC (Other Backward Class)", hi: "ओबीसी (अन्य पिछड़ा वर्ग)" },
+  SC: { en: "SC (Scheduled Caste)", hi: "एससी (अनुसूचित जाति)" },
+  ST: { en: "ST (Scheduled Tribe)", hi: "एसटी (अनुसूचित जनजाति)" },
+};
+
+function getChoiceLabel(opt: string, lang: Language): string {
+  const entry = CHOICE_LABELS[opt];
+  if (entry) return entry[lang];
+  return opt.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+}
 
 export default function MatchPage() {
   const [lang, setLang] = useState<Language>("en");
-  const [step, setStep] = useState<Step>("language");
+  const [phase, setPhase] = useState<QuizPhase>("loading");
   const [sessionId, setSessionId] = useState<string | null>(null);
 
-  // Data states
-  const [needs, setNeeds] = useState<NeedItem[]>([]);
-  const [selectedNeeds, setSelectedNeeds] = useState<number[]>([]);
   const [currentQuestion, setCurrentQuestion] = useState<NextQuestionData | null>(null);
-  const [questionCount, setQuestionCount] = useState<number>(1);
+  const [questionNumber, setQuestionNumber] = useState<number>(1);
+  const [totalQuestions, setTotalQuestions] = useState<number>(5);
   const [numberInputValue, setNumberInputValue] = useState<string>("");
   const [stateInputValue, setStateInputValue] = useState<string>("");
-  const [matches, setMatches] = useState<MatchesData | null>(null);
-  const [insights, setInsights] = useState<SessionInsightsData | null>(null);
-  const [selectedSchemeDetail, setSelectedSchemeDetail] = useState<SchemeDetailData | null>(null);
-  const [showIneligible, setShowIneligible] = useState<boolean>(false);
-  const [checklist, setChecklist] = useState<ChecklistItem[]>([]);
 
-  // UI state
-  const [loading, setLoading] = useState<boolean>(false);
+  const [matches, setMatches] = useState<MatchesData | null>(null);
+  const [showNotEligible, setShowNotEligible] = useState<boolean>(false);
+  const [busy, setBusy] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
   const t = STRINGS[lang];
 
-  useEffect(() => {
-    const savedSessionId = sessionStorage.getItem("yojana_session_id");
-    const savedLang = sessionStorage.getItem("yojana_lang") as Language | null;
-
-    if (savedLang) {
-      setLang(savedLang);
+  const loadMatchesForSession = useCallback(async (sid: string, activeLang: Language) => {
+    setBusy(true);
+    setError(null);
+    try {
+      const results = await fetchMatches(sid, activeLang);
+      setMatches(results);
+      setPhase("results");
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : STRINGS[activeLang].errorTitle);
+    } finally {
+      setBusy(false);
     }
-
-    if (savedSessionId) {
-      setSessionId(savedSessionId);
-      const effectiveLang = savedLang || "en";
-      setLoading(true);
-      fetchNextQuestion(savedSessionId, effectiveLang)
-        .then((q) => {
-          if (q.done) {
-            loadResults(savedSessionId, effectiveLang);
-          } else {
-            setCurrentQuestion(q);
-            setStep("question");
-          }
-        })
-        .catch(() => {
-          sessionStorage.removeItem("yojana_session_id");
-          setSessionId(null);
-          setStep("language");
-        })
-        .finally(() => setLoading(false));
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const saveSession = (id: string, language: Language) => {
-    setSessionId(id);
-    sessionStorage.setItem("yojana_session_id", id);
-    sessionStorage.setItem("yojana_lang", language);
-  };
+  const startFreshQuiz = useCallback(
+    async (activeLang: Language) => {
+      setBusy(true);
+      setError(null);
+      setMatches(null);
+      setShowNotEligible(false);
+      setNumberInputValue("");
+      setStateInputValue("");
+      try {
+        const session = await createSession(activeLang);
+        setSessionId(session.id);
+        sessionStorage.setItem("yojana_session_id", session.id);
+        sessionStorage.setItem("yojana_lang", activeLang);
 
-  const clearSession = () => {
-    sessionStorage.removeItem("yojana_session_id");
-    setSessionId(null);
-    setSelectedNeeds([]);
-    setCurrentQuestion(null);
-    setMatches(null);
-    setSelectedSchemeDetail(null);
-    setChecklist([]);
-    setStep("language");
-  };
-
-  const handleSelectLanguage = async (selectedLang: Language) => {
-    setLang(selectedLang);
-    setLoading(true);
-    setError(null);
-
-    try {
-      const session = await createSession(selectedLang);
-      saveSession(session.id, selectedLang);
-
-      const needsData = await fetchNeeds(selectedLang);
-      setNeeds(needsData);
-      setStep("needs");
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : t.errorTitle);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const toggleNeed = (id: number) => {
-    setSelectedNeeds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
-    );
-  };
-
-  const handleContinueNeeds = async () => {
-    if (!sessionId || selectedNeeds.length === 0) return;
-    setLoading(true);
-    setError(null);
-
-    try {
-      await updateSessionNeeds(sessionId, selectedNeeds);
-      const q = await fetchNextQuestion(sessionId, lang);
-      if (q.done) {
-        await loadResults(sessionId);
-      } else {
-        setCurrentQuestion(q);
-        setStep("question");
-        setQuestionCount(1);
+        const q = await fetchNextQuestion(session.id, activeLang);
+        if (q.done) {
+          await loadMatchesForSession(session.id, activeLang);
+        } else {
+          setCurrentQuestion(q);
+          setQuestionNumber(q.question_number || 1);
+          setTotalQuestions(q.total_questions || 5);
+          setPhase("question");
+        }
+      } catch (err: unknown) {
+        setError(err instanceof Error ? err.message : STRINGS[activeLang].errorTitle);
+        setPhase("question");
+      } finally {
+        setBusy(false);
       }
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : t.errorTitle);
-    } finally {
-      setLoading(false);
-    }
-  };
+    },
+    [loadMatchesForSession]
+  );
 
-  const handleAnswer = async (value: unknown, isUnknown: boolean = false) => {
-    if (!sessionId || !currentQuestion?.profile_field) return;
-    setLoading(true);
+  useEffect(() => {
+    const savedLang = (sessionStorage.getItem("yojana_lang") as Language | null) || "en";
+    setLang(savedLang);
+
+    const savedSessionId = sessionStorage.getItem("yojana_session_id");
+    if (!savedSessionId) {
+      startFreshQuiz(savedLang);
+      return;
+    }
+
+    setSessionId(savedSessionId);
+    setBusy(true);
+    fetchNextQuestion(savedSessionId, savedLang)
+      .then((q) => {
+        if (q.done) {
+          return loadMatchesForSession(savedSessionId, savedLang);
+        }
+        setCurrentQuestion(q);
+        setQuestionNumber(q.question_number || 1);
+        setTotalQuestions(q.total_questions || 5);
+        setPhase("question");
+      })
+      .catch(() => {
+        sessionStorage.removeItem("yojana_session_id");
+        return startFreshQuiz(savedLang);
+      })
+      .finally(() => setBusy(false));
+  }, [loadMatchesForSession, startFreshQuiz]);
+
+  const handleAnswer = async (value: unknown, isUnknown = false) => {
+    if (!sessionId || !currentQuestion?.profile_field || busy) return;
+    setBusy(true);
     setError(null);
 
     try {
       await submitAnswer(sessionId, currentQuestion.profile_field, value, isUnknown);
       const nextQ = await fetchNextQuestion(sessionId, lang);
       if (nextQ.done) {
-        await loadResults(sessionId);
+        await loadMatchesForSession(sessionId, lang);
       } else {
         setCurrentQuestion(nextQ);
-        setQuestionCount((prev) => prev + 1);
+        setQuestionNumber(nextQ.question_number || questionNumber + 1);
+        setTotalQuestions(nextQ.total_questions || 5);
         setNumberInputValue("");
         setStateInputValue("");
+        setPhase("question");
       }
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : t.errorTitle);
     } finally {
-      setLoading(false);
+      setBusy(false);
     }
   };
 
-  const handleUndo = async () => {
-    if (!sessionId) return;
-    setLoading(true);
+  const handleBack = async () => {
+    if (!sessionId || busy) return;
+    setBusy(true);
     setError(null);
-
     try {
       await undoLastAnswer(sessionId);
       const prevQ = await fetchNextQuestion(sessionId, lang);
-      if (!prevQ.done) {
+      if (prevQ.done) {
+        await startFreshQuiz(lang);
+      } else {
         setCurrentQuestion(prevQ);
-        setQuestionCount((prev) => Math.max(1, prev - 1));
+        setQuestionNumber(prevQ.question_number || Math.max(1, questionNumber - 1));
+        setTotalQuestions(prevQ.total_questions || 5);
+        setNumberInputValue("");
+        setStateInputValue("");
+        setPhase("question");
       }
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : t.errorTitle);
     } finally {
-      setLoading(false);
+      setBusy(false);
     }
   };
 
-  const loadResults = async (sid: string, currentLang: Language = lang) => {
-    setLoading(true);
-    setError(null);
-    try {
-      const results = await fetchMatches(sid, currentLang);
-      setMatches(results);
+  const handleLanguageToggle = async () => {
+    const nextLang: Language = lang === "en" ? "hi" : "en";
+    setLang(nextLang);
+    sessionStorage.setItem("yojana_lang", nextLang);
+
+    if (!sessionId) return;
+    if (phase === "results") {
+      await loadMatchesForSession(sessionId, nextLang);
+    } else if (phase === "question") {
+      setBusy(true);
       try {
-        const ins = await fetchSessionInsights(sid, currentLang);
-        setInsights(ins);
-      } catch (e) {
-        console.error("Failed to load insights", e);
+        const refreshedQ = await fetchNextQuestion(sessionId, nextLang);
+        if (!refreshedQ.done) {
+          setCurrentQuestion(refreshedQ);
+        }
+      } catch {
+        // Keep current view if refresh fails
+      } finally {
+        setBusy(false);
       }
-      try {
-        const cl = await fetchChecklist(sid, currentLang);
-        setChecklist(cl.documents);
-      } catch (e) {
-        console.error("Failed to load checklist", e);
-      }
-      setStep("results");
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : t.errorTitle);
-    } finally {
-      setLoading(false);
     }
   };
 
-  const handleViewDetail = async (schemeId: number) => {
-    setLoading(true);
-    setError(null);
-    try {
-      const detail = await fetchSchemeDetail(schemeId, lang);
-      setSelectedSchemeDetail(detail);
-      setStep("detail");
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : t.errorTitle);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const renderSchemeCard = (scheme: SchemeSummary, variant: "exact" | "possible") => {
+    const isExact = variant === "exact";
+    const officialHref =
+      (scheme.apply_url && scheme.apply_url.trim()) ||
+      (scheme.source_url && scheme.source_url.trim()) ||
+      null;
+    const docs = scheme.documents || [];
+    const matchedReasons = scheme.matched_reasons || [];
+    const missingFields = scheme.missing_fields || [];
 
-  const handleLanguageToggle = () => {
-    const next: Language = lang === "en" ? "hi" : "en";
-    setLang(next);
-    sessionStorage.setItem("yojana_lang", next);
-    if (step === "results" && sessionId) {
-      loadResults(sessionId, next);
-    }
-  };
+    return (
+      <article
+        key={scheme.id}
+        className={`rounded-2xl p-6 transition-all duration-200 flex flex-col justify-between gap-4 ${
+          isExact
+            ? "bg-white dark:bg-[#162820] border-2 border-[#1B4332] dark:border-[#C9A84C] shadow-md"
+            : "bg-white dark:bg-[#162820] border border-[#E07B39]/50 shadow-xs"
+        }`}
+      >
+        <div className="space-y-3">
+          {/* Top badges */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            {isExact ? (
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-[#1B4332] text-white">
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#C9A84C]" />
+                <span>{t.exactFitBadge}</span>
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#E07B39]/15 text-[#E07B39]">
+                <HelpCircle className="w-3.5 h-3.5" />
+                <span>
+                  {t.weNeedPrefix}{" "}
+                  {missingFields.length > 0 ? missingFields.join(", ") : t.possibleMatchTitle}
+                </span>
+              </span>
+            )}
 
-  const renderNeedIcon = (icon: string) => {
-    switch (icon) {
-      case "heart-pulse":
-        return <HeartPulse className="w-8 h-8 text-rose-600" />;
-      case "graduation-cap":
-        return <GraduationCap className="w-8 h-8 text-indigo-600" />;
-      case "tractor":
-        return <Tractor className="w-8 h-8 text-emerald-600" />;
-      default:
-        return <HelpCircle className="w-8 h-8 text-ink-muted" />;
-    }
-  };
-
-  return (
-    <div className="min-h-screen flex flex-col bg-offwhite dark:bg-offwhite-dark text-ink dark:text-slate-100 dot-grid transition-colors">
-      <NavigationRail lang={lang} onLanguageToggle={handleLanguageToggle} t={t} />
-
-      <div className="w-full flex-1 flex flex-col justify-between">
-        <main className="max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 space-y-6">
-          {/* Header Bar */}
-          <div className="flex items-center justify-between pb-3 border-b border-offwhite-border dark:border-offwhite-darkBorder">
-            <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-teal-deep dark:bg-amber-warm" />
-              <h1 className="text-sm font-black uppercase tracking-wider text-ink dark:text-white font-heading">
-                {t.guidedFlow}
-              </h1>
-            </div>
-
-            {step !== "language" && (
-              <button
-                onClick={clearSession}
-                className="text-xs font-semibold text-ink-muted hover:text-coral transition-colors"
-              >
-                {t.restart}
-              </button>
+            {scheme.benefit_amount_verified && scheme.benefit_amount_yearly && (
+              <span className="text-xs font-black px-2.5 py-1 rounded-lg bg-[#C9A84C]/20 text-[#1B4332] dark:text-[#C9A84C]">
+                ₹{scheme.benefit_amount_yearly.toLocaleString("en-IN")} {t.perYear}
+              </span>
             )}
           </div>
 
-          {/* Error notice */}
-          {error && (
-            <div className="p-3.5 rounded-card border border-coral/30 bg-coral-50 text-coral text-xs flex items-center justify-between">
-              <span>{error}</span>
-              <button
-                onClick={() => setError(null)}
-                className="text-xs font-bold underline"
-              >
-                Dismiss
-              </button>
+          {/* Name & benefit summary */}
+          <div className="space-y-1">
+            <h3 className="text-lg font-black font-heading text-[#1A1A1A] dark:text-white leading-snug">
+              {scheme.name}
+            </h3>
+            <p className="text-sm text-[#5C5C5C] dark:text-slate-300 leading-relaxed">
+              {scheme.benefit_summary}
+            </p>
+          </div>
+
+          {/* Why you match */}
+          {matchedReasons.length > 0 && (
+            <div className="p-3 rounded-xl bg-[#FDFAF5] dark:bg-[#0F1F18] border border-[#E8E0D0] dark:border-[#2A3F35] text-xs space-y-1">
+              <div className="font-bold text-[#1B4332] dark:text-[#C9A84C]">{t.whyYouMatch}</div>
+              <p className="text-[#1A1A1A] dark:text-slate-200">{matchedReasons.join(" · ")}</p>
             </div>
           )}
 
-          {/* SCREEN 1: LANGUAGE SELECTION */}
-          {step === "language" && (
-            <div className="space-y-6 py-6">
-              <div className="text-center space-y-2">
-                <h2 className="text-xl sm:text-2xl font-black text-ink dark:text-white font-heading">
-                  {t.selectLanguage}
-                </h2>
-                <p className="text-xs text-ink-muted">
-                  {t.selectLanguageSubtitle}
-                </p>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4 max-w-sm mx-auto">
-                <button
-                  onClick={() => handleSelectLanguage("en")}
-                  className="p-6 rounded-card border border-offwhite-border dark:border-offwhite-darkBorder bg-offwhite-surface dark:bg-offwhite-darkSurface hover:border-amber-warm yojana-card text-center space-y-1 transition-all"
-                >
-                  <div className="text-base font-black text-ink dark:text-white font-heading">
-                    English
-                  </div>
-                  <div className="text-xs text-ink-muted">English</div>
-                </button>
-
-                <button
-                  onClick={() => handleSelectLanguage("hi")}
-                  className="p-6 rounded-card border border-offwhite-border dark:border-offwhite-darkBorder bg-offwhite-surface dark:bg-offwhite-darkSurface hover:border-amber-warm yojana-card text-center space-y-1 transition-all"
-                >
-                  <div className="text-base font-black text-ink dark:text-white font-hindi">
-                    हिन्दी
-                  </div>
-                  <div className="text-xs text-ink-muted">Hindi</div>
-                </button>
-              </div>
+          {/* Required documents */}
+          <div className="space-y-1.5 text-xs">
+            <div className="font-bold text-[#5C5C5C] dark:text-slate-400 flex items-center gap-1.5">
+              <FileText className="w-3.5 h-3.5 text-[#E07B39]" />
+              <span>{t.requiredDocsLabel}</span>
             </div>
+            {docs.length > 0 ? (
+              <div className="flex flex-wrap gap-1.5">
+                {docs.map((doc, idx) => (
+                  <span
+                    key={doc.id ?? idx}
+                    className="px-2.5 py-1 rounded-lg bg-[#FDFAF5] dark:bg-[#0F1F18] border border-[#E8E0D0] dark:border-[#2A3F35] text-[11px] font-medium text-[#1A1A1A] dark:text-slate-200"
+                  >
+                    {doc.document_name || doc.name}
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <p className="text-[11px] text-[#5C5C5C] dark:text-slate-400">{t.noDocsListed}</p>
+            )}
+          </div>
+        </div>
+
+        {/* Action buttons */}
+        <div className="pt-3 border-t border-[#E8E0D0] dark:border-[#2A3F35] flex flex-wrap items-center gap-2.5">
+          {officialHref && (
+            <a
+              href={officialHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#1B4332] text-white text-xs font-bold hover:bg-[#2D6A4F] transition-colors"
+            >
+              <span>{t.officialSiteBtn}</span>
+              <ExternalLink className="w-3.5 h-3.5" />
+            </a>
           )}
+          <Link
+            href={`/schemes/${scheme.id}`}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[#E8E0D0] dark:border-[#2A3F35] text-[#1B4332] dark:text-[#C9A84C] text-xs font-bold hover:border-[#C9A84C] transition-colors"
+          >
+            <span>{t.viewDetailsBtn}</span>
+            <ChevronRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
+      </article>
+    );
+  };
 
-          {/* SCREEN 2: NEEDS SELECTION */}
-          {step === "needs" && (
-            <div className="space-y-6">
-              <div className="space-y-1">
-                <h2 className="text-lg sm:text-xl font-black text-ink dark:text-white font-heading">
-                  {t.selectNeedsTitle}
-                </h2>
-                <p className="text-xs text-ink-muted">
-                  {t.selectNeedsSubtitle}
-                </p>
-              </div>
+  const progressPct = Math.min(100, Math.max(20, (questionNumber / totalQuestions) * 100));
+  const fieldName = currentQuestion?.profile_field || "";
+  const numericPresets = NUMERIC_QUICK_OPTIONS[fieldName];
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                {needs.map((item) => {
-                  const isSelected = selectedNeeds.includes(item.id);
-                  return (
-                    <button
-                      key={item.id}
-                      onClick={() => toggleNeed(item.id)}
-                      className={`p-4 rounded-card border text-left yojana-card transition-all ${
-                        isSelected
-                          ? "border-teal-deep dark:border-amber-warm border-l-4 border-l-amber-warm bg-offwhite-surface dark:bg-offwhite-darkSurface"
-                          : "border-offwhite-border dark:border-offwhite-darkBorder bg-offwhite-surface dark:bg-offwhite-darkSurface hover:border-amber-warm"
-                      }`}
-                    >
-                      <div className="mb-2">{renderNeedIcon(item.icon)}</div>
-                      <div className="text-xs font-bold text-ink dark:text-white">
-                        {item.label}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
+  const exactCount = matches?.eligible.length || 0;
+  const possibleCount = matches?.needs_info.length || 0;
+  const notEligibleCount = matches?.not_eligible.length || 0;
 
-              <button
-                disabled={selectedNeeds.length === 0 || loading}
-                onClick={handleContinueNeeds}
-                className="w-full py-3 px-4 rounded-xl bg-teal-deep text-white font-bold text-xs hover:bg-teal-800 disabled:opacity-40 transition-all flex items-center justify-center gap-2"
-              >
-                {loading ? (
-                  <RefreshCw className="w-4 h-4 animate-spin" />
-                ) : (
-                  <>
-                    <span>{t.continueBtn}</span>
-                    <ChevronRight className="w-4 h-4" />
-                  </>
-                )}
-              </button>
+  return (
+    <div className="min-h-screen flex flex-col bg-[#FDFAF5] dark:bg-[#0F1F18] text-[#1A1A1A] dark:text-[#F5F0E8] dot-grid transition-colors">
+      <NavigationRail lang={lang} onLanguageToggle={handleLanguageToggle} t={t} />
+
+      <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
+        {/* Quiz Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#E8E0D0] dark:border-[#2A3F35]">
+          <div className="space-y-1">
+            <div className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-[#E07B39]">
+              <ShieldCheck className="w-3.5 h-3.5" />
+              <span>{t.quizTitle}</span>
             </div>
-          )}
+            {phase === "question" && (
+              <p className="text-xs sm:text-sm text-[#5C5C5C] dark:text-slate-400">
+                {t.quizSubtitle}
+              </p>
+            )}
+          </div>
 
-          {/* SCREEN 3: QUESTIONS */}
-          {step === "question" && currentQuestion && (
-            <div className="max-w-2xl mx-auto w-full bg-white dark:bg-[#162820] rounded-2xl p-6 sm:p-8 shadow-md border border-[#E8E0D0] dark:border-[#2A3F35] space-y-6">
-              {/* Saffron Progress Bar */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between text-xs font-semibold text-[#5C5C5C] dark:text-slate-400">
+          {phase !== "loading" && (
+            <button
+              type="button"
+              onClick={() => startFreshQuiz(lang)}
+              disabled={busy}
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#5C5C5C] dark:text-slate-300 hover:text-[#E07B39] transition-colors self-start sm:self-auto"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>{t.startOverBtn}</span>
+            </button>
+          )}
+        </div>
+
+        {/* Error banner (only for real network/server errors) */}
+        {error && (
+          <div className="p-4 rounded-xl border border-[#E07B39]/40 bg-[#FFF8F3] dark:bg-[#162820] text-xs flex items-center justify-between gap-3">
+            <span className="text-[#1A1A1A] dark:text-slate-200">{error}</span>
+            <button
+              type="button"
+              onClick={() => startFreshQuiz(lang)}
+              className="font-bold text-[#1B4332] dark:text-[#C9A84C] underline shrink-0"
+            >
+              {t.errorRetry}
+            </button>
+          </div>
+        )}
+
+        {/* Loading state */}
+        {phase === "loading" && (
+          <div className="max-w-2xl mx-auto w-full bg-white dark:bg-[#162820] rounded-2xl p-8 border border-[#E8E0D0] dark:border-[#2A3F35] flex flex-col items-center justify-center gap-3 py-16">
+            <RefreshCw className="w-6 h-6 animate-spin text-[#1B4332] dark:text-[#C9A84C]" />
+            <p className="text-sm font-medium text-[#5C5C5C] dark:text-slate-400">{t.loading}</p>
+          </div>
+        )}
+
+        {/* QUESTION STEP */}
+        {phase === "question" && currentQuestion && (
+          <div
+            key={currentQuestion.profile_field || questionNumber}
+            style={{ animation: "fadeIn 0.25s ease-out" }}
+            className="max-w-2xl mx-auto w-full bg-white dark:bg-[#162820] rounded-2xl p-6 sm:p-8 shadow-md border border-[#E8E0D0] dark:border-[#2A3F35] space-y-6"
+          >
+            {/* Progress & Back button */}
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between text-xs">
+                {questionNumber > 1 ? (
                   <button
-                    onClick={handleUndo}
-                    className="flex items-center gap-1 font-bold text-[#1B4332] dark:text-[#C9A84C] hover:underline transition-colors"
+                    type="button"
+                    onClick={handleBack}
+                    disabled={busy}
+                    className="inline-flex items-center gap-1 font-bold text-[#1B4332] dark:text-[#C9A84C] hover:underline disabled:opacity-40"
                   >
                     <ArrowLeft className="w-3.5 h-3.5" />
                     <span>{t.backBtn}</span>
                   </button>
-                  <span className="font-bold text-[#E07B39]">
-                    {lang === "hi"
-                      ? `प्रश्न ${questionCount} / 5`
-                      : `Question ${questionCount} of 5`}
-                  </span>
-                </div>
-                <div className="w-full bg-[#E8E0D0] dark:bg-[#2A3F35] h-2 rounded-full overflow-hidden">
-                  <div
-                    className="bg-[#E07B39] h-full transition-all duration-300 rounded-full"
-                    style={{ width: `${Math.min(100, Math.max(20, (questionCount / 5) * 100))}%` }}
-                  />
-                </div>
+                ) : (
+                  <span />
+                )}
+
+                <span className="font-bold text-[#E07B39]">
+                  {t.questionOf
+                    .replace("{current}", String(questionNumber))
+                    .replace("{total}", String(totalQuestions))}
+                </span>
               </div>
 
-              <div className="space-y-2 pt-2">
-                <h2 className="text-xl sm:text-2xl font-black text-[#1B4332] dark:text-[#C9A84C] font-heading leading-snug">
-                  {currentQuestion.label?.replace(/^SAMPLE\s*-\s*/i, "")}
-                </h2>
-                {currentQuestion.help_text && (
-                  <p className="text-xs sm:text-sm text-[#5C5C5C] dark:text-slate-400 leading-relaxed">
-                    {currentQuestion.help_text}
-                  </p>
-                )}
-              </div>
-
-              {/* Question Controls */}
-              <div className="space-y-3 pt-2">
-                {currentQuestion.input_type === "yes_no" && (
-                  <div className="grid grid-cols-2 gap-3">
-                    <button
-                      onClick={() => handleAnswer(true)}
-                      className="py-4 px-6 rounded-xl border-2 border-[#1B4332] bg-[#1B4332] text-white hover:bg-[#122e22] text-sm font-bold shadow-xs hover:shadow-md transition-all"
-                    >
-                      {t.yes}
-                    </button>
-                    <button
-                      onClick={() => handleAnswer(false)}
-                      className="py-4 px-6 rounded-xl border border-[#E8E0D0] dark:border-[#2A3F35] bg-[#FDFBF7] dark:bg-[#0E1A14] text-[#1A1A1A] dark:text-slate-200 hover:border-red-500 hover:bg-white text-sm font-bold transition-all"
-                    >
-                      {t.no}
-                    </button>
-                  </div>
-                )}
-
-                {currentQuestion.input_type === "single_choice" && currentQuestion.options && (
-                  <div className="space-y-2.5">
-                    {currentQuestion.options.map((opt) => (
-                      <button
-                        key={opt}
-                        onClick={() => handleAnswer(opt)}
-                        className="w-full py-3.5 px-5 rounded-xl border border-[#E8E0D0] dark:border-[#2A3F35] bg-[#FDFBF7] dark:bg-[#0E1A14] hover:bg-white dark:hover:bg-[#1B4332]/20 hover:border-[#E07B39] text-xs sm:text-sm font-semibold text-left flex items-center justify-between text-[#1A1A1A] dark:text-slate-200 transition-all hover:translate-x-1"
-                      >
-                        <span>{opt}</span>
-                        <ChevronRight className="w-4 h-4 text-[#5C5C5C]" />
-                      </button>
-                    ))}
-                  </div>
-                )}
-
-                {currentQuestion.input_type === "number" && (
-                  <div className="space-y-3">
-                    <input
-                      type="number"
-                      value={numberInputValue}
-                      onChange={(e) => setNumberInputValue(e.target.value)}
-                      placeholder="e.g. 25"
-                      className="w-full py-3 px-4 rounded-xl border border-[#E8E0D0] dark:border-[#2A3F35] bg-[#FDFBF7] dark:bg-[#0E1A14] text-sm text-[#1A1A1A] dark:text-white focus:outline-hidden focus:border-[#E07B39]"
-                    />
-                    <button
-                      disabled={!numberInputValue.trim() || loading}
-                      onClick={() => handleAnswer(Number(numberInputValue))}
-                      className="w-full py-3 px-4 rounded-xl bg-[#1B4332] text-white text-sm font-bold hover:bg-[#122e22] disabled:opacity-40 transition-all"
-                    >
-                      {t.submitBtn}
-                    </button>
-                  </div>
-                )}
-
-                {currentQuestion.input_type === "state_picker" && (
-                  <div className="space-y-3">
-                    <input
-                      type="text"
-                      value={stateInputValue}
-                      onChange={(e) => setStateInputValue(e.target.value)}
-                      placeholder="State name..."
-                      className="w-full py-3 px-4 rounded-xl border border-[#E8E0D0] dark:border-[#2A3F35] bg-[#FDFBF7] dark:bg-[#0E1A14] text-sm text-[#1A1A1A] dark:text-white focus:outline-hidden focus:border-[#E07B39]"
-                    />
-                    <button
-                      disabled={!stateInputValue.trim() || loading}
-                      onClick={() => handleAnswer(stateInputValue.trim())}
-                      className="w-full py-3 px-4 rounded-xl bg-[#1B4332] text-white text-sm font-bold hover:bg-[#122e22] disabled:opacity-40 transition-all"
-                    >
-                      {t.submitBtn}
-                    </button>
-                  </div>
-                )}
-
-                {/* "I don't know" button */}
-                <div className="pt-2">
-                  <button
-                    onClick={() => handleAnswer(null, true)}
-                    className="w-full py-3 px-4 rounded-xl border border-dashed border-[#E8E0D0] dark:border-[#2A3F35] text-xs sm:text-sm text-[#5C5C5C] dark:text-slate-400 hover:bg-[#FDFBF7] dark:hover:bg-[#0E1A14] flex items-center justify-center gap-2 transition-all"
-                  >
-                    <HelpCircle className="w-4 h-4" />
-                    <span>{t.dontKnowBtn}</span>
-                  </button>
-                </div>
+              <div className="w-full bg-[#E8E0D0] dark:bg-[#2A3F35] h-2 rounded-full overflow-hidden">
+                <div
+                  className="bg-[#E07B39] h-full transition-all duration-300 rounded-full"
+                  style={{ width: `${progressPct}%` }}
+                />
               </div>
             </div>
-          )}
 
-          {/* SCREEN 4: RESULTS */}
-          {step === "results" && matches && (
-            <div className="space-y-6">
-              {/* Results screen banner */}
-              {(() => {
-                const eligibleCount = matches.eligible.length;
-                const totalAmount = insights?.missed_benefits?.total_yearly_amount || 0;
-                const excludedCount = insights?.missed_benefits?.excluded_count || 0;
-                const hasVerifiedAmount = totalAmount > 0;
-
-                return (
-                  <div className="p-5 rounded-2xl bg-teal-deep text-white space-y-2 shadow-sm">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="space-y-1">
-                        <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-amber-warm text-ink">
-                          {lang === "hi" ? "पात्रता परिणाम" : "Eligibility Verdict"}
-                        </span>
-                        <h3 className="text-base sm:text-xl font-black font-heading text-white">
-                          {hasVerifiedAmount
-                            ? t.qualifyBanner
-                                .replace("{count}", String(eligibleCount))
-                                .replace("{amount}", totalAmount.toLocaleString("en-IN"))
-                            : t.qualifyBannerNoAmount.replace("{count}", String(eligibleCount))}
-                        </h3>
-                      </div>
-                      <span className="text-2xl font-black font-heading text-amber-warm shrink-0">
-                        {eligibleCount}
-                      </span>
-                    </div>
-                    {hasVerifiedAmount && excludedCount > 0 && (
-                      <p className="text-[11px] text-teal-100/80 pt-1 border-t border-teal-800">
-                        {t.unverifiedFootnote.replace("{count}", String(excludedCount))}
-                      </p>
-                    )}
-                  </div>
-                );
-              })()}
-
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-offwhite-border dark:border-offwhite-darkBorder">
-                <h2 className="text-base sm:text-lg font-black text-ink dark:text-white font-heading">
-                  {t.resultsTitle}
-                </h2>
-                {sessionId && (
-                  <a
-                    href={getExportPdfUrl(sessionId, lang)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-teal-deep text-white text-xs font-bold hover:bg-teal-800 transition-all self-start"
-                  >
-                    <Download className="w-3.5 h-3.5" />
-                    <span>{t.downloadPdfBtn}</span>
-                  </a>
-                )}
-              </div>
-
-              {/* Qualifying Schemes */}
-              <div className="space-y-3">
-                <div className="flex items-center gap-2">
-                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-600" />
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-ink dark:text-white">
-                    {t.eligibleTitle} ({matches.eligible.length})
-                  </h3>
-                </div>
-
-                {matches.eligible.length === 0 ? (
-                  <p className="text-xs text-ink-muted p-4 rounded-card border border-offwhite-border bg-offwhite-surface">
-                    {t.noEligibleSchemes}
-                  </p>
-                ) : (
-                  <div className="space-y-2.5">
-                    {matches.eligible.map((s) => (
-                      <div
-                        key={s.id}
-                        className="p-4 rounded-card border border-emerald-300 dark:border-emerald-800 bg-offwhite-surface dark:bg-offwhite-darkSurface space-y-2"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <h4 className="text-xs font-bold text-ink dark:text-white font-heading">
-                              {s.name}
-                            </h4>
-                            {s.freshness && (
-                              <span
-                                className={`text-[9px] font-bold px-1.5 py-0.5 rounded-sm uppercase ${
-                                  s.freshness === "fresh"
-                                    ? "bg-teal-50 text-teal-deep border border-teal-deep/30 dark:bg-teal-900/40 dark:text-teal-300"
-                                    : s.freshness === "ok"
-                                    ? "bg-amber-50 text-amber-700 border border-amber-warm/30 dark:bg-amber-950/40 dark:text-amber-300"
-                                    : "bg-offwhite text-ink-muted border border-offwhite-border"
-                                }`}
-                              >
-                                {s.freshness === "fresh"
-                                  ? t.freshnessFresh
-                                  : s.freshness === "ok"
-                                  ? t.freshnessOk
-                                  : t.freshnessStale}
-                              </span>
-                            )}
-                          </div>
-                          <button
-                            onClick={() => handleViewDetail(s.id)}
-                            className="text-xs font-bold text-teal-deep dark:text-amber-warm hover:underline shrink-0"
-                          >
-                            {t.viewDetails} →
-                          </button>
-                        </div>
-                        <p className="text-xs text-ink-muted">
-                          <span className="font-semibold text-ink dark:text-slate-300">{t.benefitLabel}:</span>{" "}
-                          {s.benefit_summary}
-                        </p>
-                        <div className="pt-2 flex flex-col gap-1.5 text-[11px] border-t border-offwhite-border/50">
-                          {s.apply_url && s.apply_url.trim() && (
-                            <div className="flex items-center gap-1.5 flex-wrap">
-                              <a
-                                href={s.apply_url}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="py-1 px-2.5 rounded-lg bg-teal-deep text-white font-bold text-[10px] inline-flex items-center gap-1 hover:bg-teal-800 transition-all"
-                              >
-                                <span>{t.applyNow}</span>
-                                <ExternalLink className="w-2.5 h-2.5" />
-                              </a>
-                              {s.apply_url.trim().toLowerCase().endsWith(".pdf") && (
-                                <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
-                                  {t.opensPdfWarning}
-                                </span>
-                              )}
-                            </div>
-                          )}
-                          <div className="flex items-center justify-between gap-2">
-                            {s.source_url && s.source_url.trim() ? (
-                              <a
-                                href={s.source_url}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="text-teal-deep dark:text-amber-warm font-semibold flex items-center gap-1 hover:underline text-[10px]"
-                              >
-                                <span>{t.viewOfficialSource}</span>
-                                <ExternalLink className="w-2.5 h-2.5" />
-                              </a>
-                            ) : <span />}
-                            {process.env.NEXT_PUBLIC_ISSUES_URL && (
-                            <a
-                              href={`${process.env.NEXT_PUBLIC_ISSUES_URL}/new?title=${encodeURIComponent(
-                                `[Data Correction] ${s.name}`
-                              )}&body=${encodeURIComponent(
-                                `Reporting incorrect information for scheme: ${s.name} (ID: ${s.id})\n\nDetails:\n`
-                              )}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="text-ink-muted hover:text-coral underline flex items-center gap-1 text-[10px]"
-                            >
-                              <AlertCircle className="w-2.5 h-2.5" />
-                              <span>{t.reportWrongInfo}</span>
-                            </a>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                  </div>
-                )}
-              </div>
-
-              {/* ALMOST ELIGIBLE SECTION */}
-              {insights && insights.near_misses && insights.near_misses.length > 0 && (
-                <div className="space-y-3 pt-2">
-                  <div className="flex items-center gap-2">
-                    <span className="w-2.5 h-2.5 rounded-full bg-amber-warm" />
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-ink dark:text-white font-heading">
-                      {t.almostEligibleTitle} ({insights.near_misses.length})
-                    </h3>
-                  </div>
-                  <p className="text-[11px] text-ink-muted -mt-1">
-                    {t.almostEligibleSubtitle}
-                  </p>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {insights.near_misses.map((nm, idx) => {
-                      const ruleText =
-                        typeof nm.rule_text === "object"
-                          ? nm.rule_text[lang] || nm.rule_text.en
-                          : nm.rule_text;
-                      const gapText =
-                        typeof nm.gap_text === "object"
-                          ? nm.gap_text?.[lang] || nm.gap_text?.en
-                          : nm.gap_text;
-                      return (
-                        <div
-                          key={idx}
-                          className="p-3.5 rounded-card border border-amber-warm/40 bg-amber-50/20 dark:bg-amber-950/20 space-y-2"
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <h4 className="text-xs font-bold text-ink dark:text-white font-heading truncate">
-                              {nm.scheme_name || `Scheme #${nm.scheme_id}`}
-                            </h4>
-                            {gapText && (
-                              <span className="text-[10px] font-black px-2 py-0.5 rounded-md bg-amber-warm text-ink shrink-0">
-                                {gapText}
-                              </span>
-                            )}
-                          </div>
-                          <p className="text-xs text-ink-muted dark:text-slate-300">
-                            {ruleText}
-                          </p>
-                          {nm.scheme_id && (
-                            <button
-                              onClick={() => handleViewDetail(nm.scheme_id!)}
-                              className="text-[11px] font-bold text-teal-deep dark:text-amber-warm hover:underline"
-                            >
-                              {t.viewDetails} →
-                            </button>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
+            {/* Question Label */}
+            <div className="space-y-2">
+              <h1 className="text-xl sm:text-2xl font-black font-heading text-[#1B4332] dark:text-[#C9A84C] leading-snug">
+                {currentQuestion.label?.replace(/^SAMPLE\s*-\s*/i, "")}
+              </h1>
+              {currentQuestion.help_text && (
+                <p className="text-xs sm:text-sm text-[#5C5C5C] dark:text-slate-400 leading-relaxed">
+                  {currentQuestion.help_text}
+                </p>
               )}
+            </div>
 
-              {/* Needs Info Schemes */}
-              {matches.needs_info.length > 0 && (
-                <div className="space-y-3 pt-2">
-                  <div className="flex items-center gap-2">
-                    <span className="w-2.5 h-2.5 rounded-full bg-amber-warm" />
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-ink dark:text-white">
-                      {t.needsInfoTitle} ({matches.needs_info.length})
-                    </h3>
-                  </div>
-
-                  <div className="space-y-2.5">
-                    {matches.needs_info.map((s) => (
-                      <div
-                        key={s.id}
-                        className="p-4 rounded-card border border-amber-warm/40 bg-offwhite-surface dark:bg-offwhite-darkSurface space-y-2"
-                      >
-                        <div className="flex items-center justify-between">
-                          <h4 className="text-xs font-bold text-ink dark:text-white font-heading">
-                            {s.name}
-                          </h4>
-                          <button
-                            onClick={() => handleViewDetail(s.id)}
-                            className="text-xs font-bold text-teal-deep dark:text-amber-warm hover:underline"
-                          >
-                            {t.viewDetails} →
-                          </button>
-                        </div>
-                        <p className="text-xs text-ink-muted">
-                          {s.benefit_summary}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Checklist Section */}
-              {checklist.length > 0 && (
-                <div className="space-y-3 pt-2">
-                  <div className="flex items-center gap-2">
-                    <FileText className="w-3.5 h-3.5 text-amber-warm" />
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-ink dark:text-white">
-                      {t.checklistTitle} ({checklist.length})
-                    </h3>
-                  </div>
-                  <div className="space-y-2">
-                    {checklist.map((doc, idx) => (
-                      <div
-                        key={idx}
-                        className="p-3 rounded-lg border border-offwhite-border dark:border-offwhite-darkBorder bg-offwhite/50 text-xs flex items-center justify-between"
-                      >
-                        <span className="font-bold text-ink dark:text-white">{doc.document_name}</span>
-                        <span className="text-[10px] text-ink-muted">
-                          {doc.is_mandatory ? t.mandatory : t.optional}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Ineligible Toggle */}
-              {matches.not_eligible.length > 0 && (
-                <div className="pt-2">
+            {/* Tap-able Answer Controls */}
+            <div className="space-y-3">
+              {currentQuestion.input_type === "yes_no" && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <button
-                    onClick={() => setShowIneligible((prev) => !prev)}
-                    className="text-xs font-bold text-ink-muted hover:text-ink flex items-center gap-1"
+                    type="button"
+                    disabled={busy}
+                    onClick={() => handleAnswer(true)}
+                    className="py-4 px-6 rounded-xl border-2 border-[#1B4332] bg-[#1B4332] text-white hover:bg-[#2D6A4F] text-sm sm:text-base font-bold shadow-xs transition-all active:scale-[0.99] disabled:opacity-50"
                   >
-                    <span>{showIneligible ? t.hideNotEligible : t.showNotEligible}</span>
-                    <ChevronDown className={`w-3.5 h-3.5 transition-transform ${showIneligible ? "rotate-180" : ""}`} />
+                    {t.yes}
                   </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => handleAnswer(false)}
+                    className="py-4 px-6 rounded-xl border border-[#E8E0D0] dark:border-[#2A3F35] bg-[#FDFAF5] dark:bg-[#0F1F18] text-[#1A1A1A] dark:text-slate-100 hover:border-[#E07B39] text-sm sm:text-base font-bold transition-all active:scale-[0.99] disabled:opacity-50"
+                  >
+                    {t.no}
+                  </button>
+                </div>
+              )}
 
-                  {showIneligible && (
-                    <div className="space-y-2 pt-3">
-                      {matches.not_eligible.map((s) => (
-                        <div
-                          key={s.id}
-                          className="p-3.5 rounded-card border border-coral/30 bg-coral-50/50 dark:bg-coral/10 text-xs space-y-1"
+              {currentQuestion.input_type === "single_choice" && currentQuestion.options && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {currentQuestion.options.map((opt) => (
+                    <button
+                      key={opt}
+                      type="button"
+                      disabled={busy}
+                      onClick={() => handleAnswer(opt)}
+                      className="w-full py-3.5 px-4 rounded-xl border border-[#E8E0D0] dark:border-[#2A3F35] bg-[#FDFAF5] dark:bg-[#0F1F18] hover:border-[#E07B39] hover:bg-white dark:hover:bg-[#1B4332]/20 text-sm font-semibold text-left flex items-center justify-between gap-2 text-[#1A1A1A] dark:text-slate-100 transition-all active:scale-[0.99] disabled:opacity-50"
+                    >
+                      <span>{getChoiceLabel(opt, lang)}</span>
+                      <ChevronRight className="w-4 h-4 text-[#5C5C5C] shrink-0" />
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {currentQuestion.input_type === "number" && (
+                <div className="space-y-4">
+                  {numericPresets && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      {numericPresets.map((preset) => (
+                        <button
+                          key={preset.value}
+                          type="button"
+                          disabled={busy}
+                          onClick={() => handleAnswer(preset.value)}
+                          className="w-full py-3.5 px-4 rounded-xl border border-[#E8E0D0] dark:border-[#2A3F35] bg-[#FDFAF5] dark:bg-[#0F1F18] hover:border-[#E07B39] hover:bg-white dark:hover:bg-[#1B4332]/20 text-sm font-semibold text-left flex items-center justify-between gap-2 text-[#1A1A1A] dark:text-slate-100 transition-all active:scale-[0.99] disabled:opacity-50"
                         >
-                          <h4 className="font-bold text-coral">{s.name}</h4>
-                          <p className="text-ink-muted">{s.benefit_summary}</p>
-                        </div>
+                          <span>{lang === "hi" ? preset.labelHi : preset.labelEn}</span>
+                          <ChevronRight className="w-4 h-4 text-[#5C5C5C] shrink-0" />
+                        </button>
                       ))}
                     </div>
                   )}
-                </div>
-              )}
-            </div>
-          )}
 
-          {/* SCREEN 5: SCHEME DETAIL */}
-          {step === "detail" && selectedSchemeDetail && (
-            <div className="space-y-6">
-              <button
-                onClick={() => setStep("results")}
-                className="flex items-center gap-1.5 text-xs font-bold text-ink-muted hover:text-ink transition-colors"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                <span>Back to results</span>
-              </button>
-
-              <div className="p-5 rounded-card border border-offwhite-border dark:border-offwhite-darkBorder bg-offwhite-surface dark:bg-offwhite-darkSurface space-y-4">
-                <div className="space-y-1">
-                  <h2 className="text-base sm:text-lg font-black text-ink dark:text-white font-heading">
-                    {selectedSchemeDetail.name}
-                  </h2>
-                  <p className="text-xs text-ink-muted">
-                    {selectedSchemeDetail.benefit_summary}
-                  </p>
-                </div>
-
-                {selectedSchemeDetail.documents.length > 0 && (
-                  <div className="space-y-2 pt-2 border-t border-offwhite-border dark:border-offwhite-darkBorder">
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-ink-muted">
-                      {t.documentsTitle}
-                    </h3>
-                    <div className="space-y-1.5">
-                      {selectedSchemeDetail.documents.map((doc) => (
-                        <div
-                          key={doc.id}
-                          className="p-2.5 rounded-lg border border-offwhite-border bg-offwhite/50 text-xs flex items-center justify-between"
-                        >
-                          <span>{doc.document_name}</span>
-                          <span className="text-[10px] font-bold text-ink-muted">
-                            {doc.is_mandatory ? t.mandatory : t.optional}
-                          </span>
-                        </div>
-                      ))}
+                  <div className="space-y-2 pt-1">
+                    {numericPresets && (
+                      <p className="text-[11px] font-semibold uppercase tracking-wider text-[#5C5C5C] dark:text-slate-400">
+                        {t.orEnterExact}
+                      </p>
+                    )}
+                    <div className="flex gap-2">
+                      <input
+                        type="number"
+                        min={0}
+                        step="any"
+                        value={numberInputValue}
+                        onChange={(e) => setNumberInputValue(e.target.value)}
+                        placeholder={fieldName === "age" ? "e.g. 24" : "e.g. 150000"}
+                        className="flex-1 py-3 px-4 rounded-xl border border-[#E8E0D0] dark:border-[#2A3F35] bg-[#FDFAF5] dark:bg-[#0F1F18] text-sm text-[#1A1A1A] dark:text-white focus:outline-hidden focus:border-[#E07B39]"
+                      />
+                      <button
+                        type="button"
+                        disabled={!numberInputValue.trim() || busy}
+                        onClick={() => handleAnswer(Number(numberInputValue))}
+                        className="px-5 py-3 rounded-xl bg-[#1B4332] text-white text-sm font-bold hover:bg-[#2D6A4F] disabled:opacity-40 transition-all shrink-0"
+                      >
+                        {t.continueBtn}
+                      </button>
                     </div>
                   </div>
-                )}
+                </div>
+              )}
 
-                {selectedSchemeDetail.apply_url && selectedSchemeDetail.apply_url.trim() && (
-                  <div className="pt-2 flex items-center gap-2 flex-wrap">
-                    <a
-                      href={selectedSchemeDetail.apply_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="w-full py-2.5 px-4 rounded-xl bg-teal-deep text-white text-xs font-bold flex items-center justify-center gap-2 hover:bg-teal-800 transition-all"
-                    >
-                      <span>{t.applyNow}</span>
-                      <ExternalLink className="w-3.5 h-3.5" />
-                    </a>
-                    {selectedSchemeDetail.apply_url.trim().toLowerCase().endsWith(".pdf") && (
-                      <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
-                        {t.opensPdfWarning}
-                      </span>
-                    )}
-                  </div>
-                )}
+              {currentQuestion.input_type === "state_picker" && (
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={stateInputValue}
+                    onChange={(e) => setStateInputValue(e.target.value)}
+                    placeholder="e.g. Uttar Pradesh"
+                    className="flex-1 py-3 px-4 rounded-xl border border-[#E8E0D0] dark:border-[#2A3F35] bg-[#FDFAF5] dark:bg-[#0F1F18] text-sm text-[#1A1A1A] dark:text-white focus:outline-hidden focus:border-[#E07B39]"
+                  />
+                  <button
+                    type="button"
+                    disabled={!stateInputValue.trim() || busy}
+                    onClick={() => handleAnswer(stateInputValue.trim())}
+                    className="px-5 py-3 rounded-xl bg-[#1B4332] text-white text-sm font-bold hover:bg-[#2D6A4F] disabled:opacity-40 transition-all shrink-0"
+                  >
+                    {t.continueBtn}
+                  </button>
+                </div>
+              )}
 
-                {selectedSchemeDetail.source_url && selectedSchemeDetail.source_url.trim() && (
-                  <div className="pt-1">
-                    <a
-                      href={selectedSchemeDetail.source_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-xs font-semibold text-teal-deep dark:text-amber-warm hover:underline inline-flex items-center gap-1"
-                    >
-                      <span>{t.viewOfficialSource}</span>
-                      <ExternalLink className="w-3 h-3" />
-                    </a>
-                  </div>
-                )}
+              {/* Skip / I don't know on every question */}
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => handleAnswer(null, true)}
+                className="w-full py-3 px-4 rounded-xl border border-dashed border-[#E8E0D0] dark:border-[#2A3F35] text-xs sm:text-sm font-medium text-[#5C5C5C] dark:text-slate-400 hover:border-[#C9A84C] hover:text-[#1A1A1A] dark:hover:text-white flex items-center justify-center gap-2 transition-all disabled:opacity-50"
+              >
+                <HelpCircle className="w-4 h-4" />
+                <span>{t.skipDontKnow}</span>
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* RESULTS STEP ("Best fit for you") */}
+        {phase === "results" && matches && (
+          <div style={{ animation: "fadeIn 0.25s ease-out" }} className="space-y-8">
+            {/* Summary Banner */}
+            <div className="rounded-2xl p-6 sm:p-8 bg-[#1B4332] text-white shadow-md flex flex-col md:flex-row md:items-center justify-between gap-5">
+              <div className="space-y-2">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-widest px-2.5 py-1 rounded-md bg-[#E07B39] text-white">
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>{t.bestFitTitle}</span>
+                </span>
+                <h1 className="text-2xl sm:text-3xl font-black font-heading text-white">
+                  {t.bestFitTitle}
+                </h1>
+                <p className="text-xs sm:text-sm text-white/80 max-w-xl">
+                  {t.bestFitSubtitle}
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={handleBack}
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-bold text-white transition-colors"
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                  <span>{t.editAnswersBtn}</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => startFreshQuiz(lang)}
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white text-[#1B4332] hover:bg-[#FDFAF5] text-xs font-bold transition-colors"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>{t.startOverBtn}</span>
+                </button>
               </div>
             </div>
-          )}
-        </main>
 
-        <Footer t={t} />
-      </div>
+            {/* Zero matches friendly empty state */}
+            {exactCount === 0 && possibleCount === 0 && (
+              <div className="p-8 sm:p-10 rounded-2xl bg-white dark:bg-[#162820] border border-[#E8E0D0] dark:border-[#2A3F35] text-center space-y-4">
+                <HelpCircle className="w-9 h-9 mx-auto text-[#C9A84C]" />
+                <div className="space-y-1">
+                  <h2 className="text-lg font-black font-heading text-[#1A1A1A] dark:text-white">
+                    {t.emptyMatchesTitle}
+                  </h2>
+                  <p className="text-sm text-[#5C5C5C] dark:text-slate-400">
+                    {t.emptyMatchesSubtitle}
+                  </p>
+                </div>
+                <div className="flex flex-wrap justify-center gap-3 pt-2">
+                  <Link
+                    href="/schemes"
+                    className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#1B4332] text-white text-xs font-bold hover:bg-[#2D6A4F] transition-colors"
+                  >
+                    <span>{t.browseAllSchemesBtn}</span>
+                    <ChevronRight className="w-4 h-4" />
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={handleBack}
+                    className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl border border-[#E8E0D0] dark:border-[#2A3F35] text-xs font-bold text-[#1B4332] dark:text-[#C9A84C] hover:border-[#C9A84C]"
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                    <span>{t.editAnswersBtn}</span>
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Exact fit (ELIGIBLE) */}
+            {exactCount > 0 && (
+              <section className="space-y-4">
+                <div className="flex items-center gap-2">
+                  <span className="w-3 h-3 rounded-full bg-[#1B4332] dark:bg-[#C9A84C]" />
+                  <h2 className="text-base sm:text-lg font-black font-heading text-[#1A1A1A] dark:text-white">
+                    {t.exactFitTitle} ({exactCount})
+                  </h2>
+                </div>
+                <div className="grid grid-cols-1 gap-4">
+                  {matches.eligible.map((s) => renderSchemeCard(s, "exact"))}
+                </div>
+              </section>
+            )}
+
+            {/* Possible match (NEEDS_INFO) */}
+            {possibleCount > 0 && (
+              <section className="space-y-4">
+                <div className="flex items-center gap-2">
+                  <span className="w-3 h-3 rounded-full bg-[#E07B39]" />
+                  <h2 className="text-base sm:text-lg font-black font-heading text-[#1A1A1A] dark:text-white">
+                    {t.possibleMatchTitle} ({possibleCount})
+                  </h2>
+                </div>
+                <div className="grid grid-cols-1 gap-4">
+                  {matches.needs_info.map((s) => renderSchemeCard(s, "possible"))}
+                </div>
+              </section>
+            )}
+
+            {/* Collapsed "Why not others?" (NOT_ELIGIBLE) */}
+            {notEligibleCount > 0 && (
+              <section className="pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowNotEligible((prev) => !prev)}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white dark:bg-[#162820] border border-[#E8E0D0] dark:border-[#2A3F35] text-xs font-bold text-[#5C5C5C] dark:text-slate-300 hover:border-[#C9A84C] transition-colors"
+                >
+                  <span>
+                    {t.whyNotOthers} ({notEligibleCount})
+                  </span>
+                  <ChevronDown
+                    className={`w-4 h-4 transition-transform ${showNotEligible ? "rotate-180" : ""}`}
+                  />
+                </button>
+
+                {showNotEligible && (
+                  <div className="grid grid-cols-1 gap-3 pt-3">
+                    {matches.not_eligible.map((s) => (
+                      <div
+                        key={s.id}
+                        className="p-4 rounded-xl bg-white dark:bg-[#162820] border border-[#E8E0D0] dark:border-[#2A3F35] space-y-1.5"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <h3 className="text-sm font-bold font-heading text-[#1A1A1A] dark:text-white">
+                            {s.name}
+                          </h3>
+                          <Link
+                            href={`/schemes/${s.id}`}
+                            className="text-xs font-bold text-[#1B4332] dark:text-[#C9A84C] hover:underline shrink-0"
+                          >
+                            {t.viewDetailsBtn}
+                          </Link>
+                        </div>
+                        <p className="text-xs text-[#E07B39] font-medium">
+                          {t.failedConditionLabel}{" "}
+                          {(s.failed_reasons && s.failed_reasons.length > 0
+                            ? s.failed_reasons
+                            : [s.benefit_summary]
+                          ).join("; ")}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+            )}
+
+            {/* Disclaimer */}
+            <p className="text-xs text-[#5C5C5C] dark:text-slate-400 text-center pt-2 border-t border-[#E8E0D0] dark:border-[#2A3F35]">
+              {t.quizDisclaimer}
+            </p>
+          </div>
+        )}
+      </main>
+
+      <Footer t={t} />
     </div>
   );
 }

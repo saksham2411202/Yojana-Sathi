@@ -5,7 +5,7 @@ import uuid
 from datetime import date, datetime
 from typing import Any
 
-from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, String, func
+from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, String, Text, func
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, validates
 
@@ -40,8 +40,18 @@ class Scheme(Base):
     state: Mapped[str | None] = mapped_column(String(100), nullable=True)
     benefit_summary: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
     source_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    apply_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    eligibility_summary: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
+    documents_note: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
+    benefit_amount_yearly: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    benefit_amount_verified: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     last_verified: Mapped[date | None] = mapped_column(Date, nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    need_slug: Mapped[str | None] = mapped_column(String(100), unique=True, nullable=True, index=True)
+    is_sample: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    benefits_raw: Mapped[str | None] = mapped_column(Text, nullable=True)
+    benefits_page: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    unmapped_conditions: Mapped[list[Any] | None] = mapped_column(JSONB, nullable=True, default=list)
 
     needs: Mapped[list[Need]] = relationship(
         "Need", secondary="scheme_needs", back_populates="schemes"
@@ -52,6 +62,21 @@ class Scheme(Base):
     documents: Mapped[list[SchemeDocument]] = relationship(
         "SchemeDocument", back_populates="scheme", cascade="all, delete-orphan"
     )
+
+    @validates("source_url", "apply_url")
+    def validate_gov_url(self, key: str, value: str | None) -> str | None:
+        if value is None:
+            return None
+        from urllib.parse import urlparse
+
+        parsed = urlparse(value)
+        if parsed.scheme != "https":
+            raise ValueError(f"{key} must use HTTPS protocol")
+        host = (parsed.hostname or "").lower()
+        allowed_suffixes = (".gov.in", ".nic.in", ".gov")
+        if not (host in ("gov.in", "nic.in", "gov") or any(host.endswith(s) for s in allowed_suffixes)):
+            raise ValueError(f"{key} domain must end in .gov.in, .nic.in or .gov (got {host})")
+        return value
 
 
 class SchemeNeed(Base):
@@ -78,6 +103,8 @@ class SchemeRule(Base):
     rule_group: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     is_required: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     review_status: Mapped[str] = mapped_column(String(20), nullable=False, default="pending")  # pending|approved|rejected
+    source_quote: Mapped[str | None] = mapped_column(Text, nullable=True)
+    page: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
     scheme: Mapped[Scheme] = relationship("Scheme", back_populates="rules")
 
@@ -130,4 +157,50 @@ class UserSession(Base):
     answers: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=func.now())
     expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class Guide(Base):
+    __tablename__ = "guides"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    slug: Mapped[str] = mapped_column(String(100), unique=True, nullable=False, index=True)
+    title: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    summary: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    steps: Mapped[list[Any]] = mapped_column(JSONB, nullable=False)
+    documents: Mapped[list[Any]] = mapped_column(JSONB, nullable=False)
+    benefits: Mapped[list[Any] | None] = mapped_column(JSONB, nullable=True)
+    eligibility: Mapped[list[Any] | None] = mapped_column(JSONB, nullable=True)
+    rejection_reasons: Mapped[list[Any] | None] = mapped_column(JSONB, nullable=True)
+    audience_tags: Mapped[list[Any] | None] = mapped_column(JSONB, nullable=True)
+    department: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
+    faq_ids: Mapped[list[int] | None] = mapped_column(JSONB, nullable=True)
+    official_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    last_verified: Mapped[date | None] = mapped_column(Date, nullable=True)
+    is_sample: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+
+    @validates("official_url")
+    def validate_official_url(self, key: str, value: str | None) -> str | None:
+        if value is None:
+            return None
+        from urllib.parse import urlparse
+
+        parsed = urlparse(value)
+        if parsed.scheme != "https":
+            raise ValueError(f"{key} must use HTTPS protocol")
+        host = (parsed.hostname or "").lower()
+        allowed_suffixes = (".gov.in", ".nic.in", ".gov")
+        if not (host in ("gov.in", "nic.in", "gov") or any(host.endswith(s) for s in allowed_suffixes)):
+            raise ValueError(f"{key} domain must end in .gov.in, .nic.in or .gov (got {host})")
+        return value
+
+
+class FAQ(Base):
+    __tablename__ = "faqs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    question: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    answer: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    category: Mapped[str] = mapped_column(String(50), nullable=False, index=True)
+    is_sample: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+
 

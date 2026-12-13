@@ -1,0 +1,20 @@
+file,scheme_name,level,state,ministry,source_url,apply_url,last_verified,need_slug
+pm-kisan.pdf,Pradhan Mantri Kisan Samman Nidhi,Central,All,Ministry of Agriculture,https://pmkisan.gov.in/Documents/RevisedPM-KISANOperationalGuidelines(English).pdf,https://pmkisan.gov.in/,2026-11-12,pm-kisan
+pmjay.pdf,Ayushman Bharat PM-JAY,Central,All,Ministry of Health,https://hem.nha.gov.in/BeneficiaryIdentification.pdf,https://beneficiary.nha.gov.in/,2026-11-12,pmjay
+pmay-g.pdf,Pradhan Mantri Awas Yojana Gramin,Central,All,Ministry of Rural Development,https://pmayg.dord.gov.in/netiayHome/Uploaded/Guidelines-English_Book_Final.pdf,https://pmayg.nic.in/,2026-11-12,pmay-g
+pmay-u.pdf,Pradhan Mantri Awas Yojana Urban,Central,All,Ministry of Housing and Urban Affairs,https://pmay-urban.gov.in/,https://pmay-urban.gov.in/,2026-11-10,pmay-u
+ujjwala.pdf,Pradhan Mantri Ujjwala Yojana,Central,All,Ministry of Petroleum,https://pmuy.gov.in/,https://pmuy.gov.in/,2026-11-10,pm-ujjwala
+pmgkay.pdf,Pradhan Mantri Garib Kalyan Anna Yojana,Central,All,Ministry of Consumer Affairs,https://dfpd.gov.in/,https://nfsa.gov.in/,2026-11-10,pmgkay
+apy.pdf,Atal Pension Yojana,Central,All,Ministry of Finance,https://vikaspedia.in/social-welfare/social-welfare-schemes-of-central-govt/atal-pension-yojana,https://enps.nsdl.com/,2026-11-10,atal-pension
+pmmvy.pdf,Pradhan Mantri Matru Vandana Yojana,Central,All,Ministry of Women and Child Development,https://vikaspedia.in/women-and-child/schemes-for-women/pradhan-mantri-matru-vandana-yojana,https://pmmvy.nic.in/,2026-11-10,pmmvy
+mgnrega.pdf,Mahatma Gandhi NREGA,Central,All,Ministry of Rural Development,https://nrega.nic.in/,https://nrega.nic.in/,2026-11-10,mgnrega
+pm-svanidhi.pdf,PM SVANidhi Yojana,Central,All,Ministry of Housing and Urban Affairs,https://pmsvanidhi.mohua.gov.in/,https://pmsvanidhi.mohua.gov.in/,2026-11-10,pm-svanidhi
+kanya-sumangala.pdf,Mukhyamantri Kanya Sumangala Yojana,State,Uttar Pradesh,Women and Child Development,https://mksy.up.gov.in/,https://mksy.up.gov.in/,2026-11-10,kanya-sumangala
+krishak-durghatna.pdf,Mukhyamantri Krishak Durghatna Kalyan Yojana,State,Uttar Pradesh,Revenue Department,https://vikaspedia.in/schemesall/state-specific-schemes/schemes-of-uttar-pradesh,https://bor.up.nic.in/,2026-11-10,krishak-durghatna
+up-old-age-pension.pdf,UP Vridhavastha Pension Yojana,State,Uttar Pradesh,Social Welfare Department,https://sspy-up.gov.in/docs/Pension.pdf,https://sspy-up.gov.in/,2026-11-12,up-old-age-pension
+up-widow-pension.pdf,UP Nirashrit Mahila (Widow) Pension,State,Uttar Pradesh,Women Welfare Department,https://sspy-up.gov.in/,https://sspy-up.gov.in/,2026-11-10,up-widow-pension
+up-divyang-pension.pdf,UP Divyang Pension Yojana,State,Uttar Pradesh,Divyangjan Sashaktikaran,https://sspy-up.gov.in/,https://sspy-up.gov.in/,2026-11-10,up-divyang-pension
+up-samuhik-vivah.pdf,Mukhyamantri Samuhik Vivah Yojana,State,Uttar Pradesh,Social Welfare Department,https://shadianudan.upsdc.gov.in/,https://shadianudan.upsdc.gov.in/,2026-11-10,up-samuhik-vivah
+up-abhyudaya.pdf,Mukhyamantri Abhyudaya Yojana (Free Coaching),State,Uttar Pradesh,Social Welfare Department,https://vikaspedia.in/schemesall/state-specific-schemes/schemes-of-uttar-pradesh,https://abhyuday.up.gov.in/,2026-11-10,up-abhyudaya
+up-yuva-swarozgar.pdf,Mukhyamantri Yuva Swarozgar Yojana,State,Uttar Pradesh,MSME Department,https://vikaspedia.in/schemesall/state-specific-schemes/schemes-of-uttar-pradesh,https://diupmsme.upsdc.gov.in/,2026-11-10,up-yuva-swarozgar
+

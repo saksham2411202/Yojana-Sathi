@@ -24,6 +24,8 @@ export interface NextQuestionData {
   label?: string;
   help_text?: string;
   version?: number;
+  question_number?: number | null;
+  total_questions?: number | null;
 }
 
 export interface SchemeSummary {
@@ -36,6 +38,10 @@ export interface SchemeSummary {
   freshness?: "fresh" | "ok" | "stale" | string;
   benefit_amount_yearly?: number | null;
   benefit_amount_verified?: boolean;
+  matched_reasons?: string[];
+  missing_fields?: string[];
+  failed_reasons?: string[];
+  documents?: DocumentItem[];
 }
 
 export interface MatchesData {

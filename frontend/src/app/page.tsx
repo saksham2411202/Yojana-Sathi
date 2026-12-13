@@ -38,6 +38,7 @@ import {
 import { Language, STRINGS } from "@/lib/strings";
 import { NavigationRail } from "@/components/NavigationRail";
 import { Footer } from "@/components/Footer";
+import { LatestNewsJobsStrips } from "@/components/LatestNewsJobsStrips";
 
 interface Persona {
   id: string;
@@ -781,6 +782,8 @@ export default function HomePage() {
             })}
           </div>
         </section>
+
+        <LatestNewsJobsStrips />
       </main>
 
       <Footer t={t} />

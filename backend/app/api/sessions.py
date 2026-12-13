@@ -4,19 +4,24 @@ from __future__ import annotations
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Response
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
 from app.schemas.api import (
     AnswerRequest,
+    ChecklistResponse,
     CreateSessionRequest,
     MatchesResponse,
     NextQuestionResponse,
+    SessionInsightsResponse,
     SessionResponse,
     UndoAnswerResponse,
     UpdateNeedsRequest,
 )
+from app.services.checklist import generate_checklist
+from app.services.insights import get_session_insights
+from app.services.pdf_export import build_session_pdf
 from app.services.session_service import (
     create_session,
     get_next_question,
@@ -109,3 +114,39 @@ def fetch_matches(
 ) -> MatchesResponse:
     """Categorized matching schemes for the current session."""
     return get_session_matches(db, session_id, lang=lang)
+
+
+@router.get("/{session_id}/checklist", response_model=ChecklistResponse)
+def fetch_checklist(
+    session_id: uuid.UUID,
+    lang: Annotated[str | None, Query()] = None,
+    db: Annotated[Session, Depends(get_db)] = None,  # type: ignore[assignment]
+) -> ChecklistResponse:
+    """Merged and deduplicated document checklist for session."""
+    return generate_checklist(db, session_id, lang=lang)
+
+
+@router.get("/{session_id}/export.pdf")
+def export_pdf(
+    session_id: uuid.UUID,
+    lang: Annotated[str | None, Query()] = None,
+    db: Annotated[Session, Depends(get_db)] = None,  # type: ignore[assignment]
+) -> Response:
+    """Export one-page-per-section PDF with matches and document checklist."""
+    pdf_bytes = build_session_pdf(db, session_id, lang=lang)
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="yojana-saathi-{session_id}.pdf"'},
+    )
+
+
+@router.get("/{session_id}/insights", response_model=SessionInsightsResponse)
+def fetch_session_insights(
+    session_id: uuid.UUID,
+    lang: Annotated[str, Query()] = "en",
+    db: Annotated[Session, Depends(get_db)] = None,  # type: ignore[assignment]
+) -> SessionInsightsResponse:
+    """Missed benefits, near misses, and scheme freshness for session."""
+    return get_session_insights(db, session_id, lang=lang)
+

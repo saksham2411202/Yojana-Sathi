@@ -72,6 +72,8 @@ export function Navbar({ lang: propLang, onLanguageToggle: propToggle, t: propT 
     { href: "/schemes", label: lang === "hi" ? "योजनाएं" : "Schemes" },
     { href: "/match", label: lang === "hi" ? "पात्रता जांच" : "Check Eligibility" },
     { href: "/guides", label: lang === "hi" ? "मार्गदर्शिका" : "Guides" },
+    { href: "/news", label: "News" },
+    { href: "/jobs", label: "Jobs" },
     { href: "/faqs", label: lang === "hi" ? "प्रश्नोत्तरी" : "FAQs" },
     { href: "/about", label: lang === "hi" ? "परिचय" : "About" },
   ];

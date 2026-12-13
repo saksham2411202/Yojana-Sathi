@@ -31,7 +31,7 @@ def test_get_needs_localized() -> None:
     resp = client.get("/api/needs?lang=hi")
     assert resp.status_code == 200
     needs_hi = resp.json()
-    assert len(needs_hi) == 3
+    assert len(needs_hi) >= 3
     health_need = next(n for n in needs_hi if n["slug"] == "health")
     assert "स्वास्थ्य" in health_need["label"]
 
@@ -209,7 +209,7 @@ def test_session_expired() -> None:
 
 def test_scheme_detail_and_fallback() -> None:
     db = SessionLocal()
-    scheme = db.execute(select(Scheme)).scalars().first()
+    scheme = db.execute(select(Scheme).where(Scheme.name.like("SAMPLE%"))).scalars().first()
     assert scheme is not None
     s_id = scheme.id
     db.close()

@@ -1,0 +1,23 @@
+SKIP | pm-kisan | - | - | https://pmkisan.gov.in/Documents/RevisedPM-KISANOperationalGuidelines(English).pdf
+SKIP | pmjay | - | - | https://hem.nha.gov.in/BeneficiaryIdentification.pdf
+SKIP | pmay-g | - | - | https://pmayg.dord.gov.in/netiayHome/Uploaded/Guidelines-English_Book_Final.pdf
+PASS | pmay-u | 1 sections | 2 pages | https://pmay-urban.gov.in/
+PASS | pm-ujjwala | 7 sections | 13 pages | https://pmuy.gov.in/
+PASS | pmgkay | 1 sections | 2 pages | https://dfpd.gov.in/
+FAILED | atal-pension | 0 sections | 0 pages | https://npscra.nsdl.co.in/
+FAILED | pmmvy | 0 sections | 0 pages | https://wcd.nic.in/
+PASS | mgnrega | 1 sections | 2 pages | https://nrega.nic.in/
+PASS | pm-svanidhi | 4 sections | 10 pages | https://pmsvanidhi.mohua.gov.in/
+PASS | kanya-sumangala | 5 sections | 11 pages | https://mksy.up.gov.in/
+FAILED | krishak-durghatna | 0 sections | 0 pages | https://bor.up.nic.in/
+SKIP | up-old-age-pension | - | - | https://sspy-up.gov.in/docs/Pension.pdf
+PASS | up-widow-pension | 1 sections | 3 pages | https://sspy-up.gov.in/
+PASS | up-divyang-pension | 1 sections | 3 pages | https://sspy-up.gov.in/
+PASS | up-samuhik-vivah | 1 sections | 2 pages | https://shadianudan.upsdc.gov.in/
+FAILED | up-abhyudaya | 0 sections | 0 pages | https://abhyuday.up.gov.in/
+FAILED | up-yuva-swarozgar | 0 sections | 0 pages | https://diupmsme.upsdc.gov.in/
+PASS | atal-pension | 0 sections | 1 pages | https://vikaspedia.in/social-welfare/social-welfare-schemes-of-central-govt/atal-pension-yojana
+FAILED | pmmvy | 0 sections | 0 pages | https://vikaspedia.in/women-and-child/schemes-for-women/pradhan-mantri-matru-vandana-yojana
+PASS | krishak-durghatna | 0 sections | 1 pages | https://vikaspedia.in/schemesall/state-specific-schemes/schemes-of-uttar-pradesh
+PASS | up-abhyudaya | 0 sections | 1 pages | https://vikaspedia.in/schemesall/state-specific-schemes/schemes-of-uttar-pradesh
+PASS | up-yuva-swarozgar | 0 sections | 1 pages | https://vikaspedia.in/schemesall/state-specific-schemes/schemes-of-uttar-pradesh
