@@ -1,0 +1,66 @@
+name: Refresh Official News & Jobs
+
+on:
+  schedule:
+    - cron: "0 */3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: refresh-news-jobs
+  cancel-in-progress: false
+
+jobs:
+  refresh-news-jobs:
+    name: Fetch Official News & Jobs
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+          cache-dependency-path: "backend/pyproject.toml"
+
+      - name: Install backend package and script dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install ./backend requests
+
+      - name: Run official news and jobs fetcher
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          if [ -z "${DATABASE_URL:-}" ]; then
+            echo "::error::DATABASE_URL secret is not configured."
+            exit 1
+          fi
+
+          set +e
+          python scripts/fetch_news_jobs.py 2>&1 | tee /tmp/fetch_news_jobs.log
+          EXIT_CODE=${PIPESTATUS[0]}
+          set -e
+
+          # Emit GitHub Actions warnings for any failed/blocked individual sources
+          grep -E "\[(ERROR|WARNING)\] (News|Jobs) \[[^]]+\] failed:" /tmp/fetch_news_jobs.log | while IFS= read -r line; do
+            echo "::warning::${line}"
+          done || true
+
+          if [ "$EXIT_CODE" -ne 0 ]; then
+            if grep -qE "(News|Jobs) \[[^]]+\] failed:" /tmp/fetch_news_jobs.log && ! grep -qiE "(ModuleNotFoundError|ImportError|OperationalError|sqlalchemy\.exc)" /tmp/fetch_news_jobs.log; then
+              echo "::warning::Fetcher exited with code ${EXIT_CODE} due to one or more blocked/failed sources; continuing job."
+              rm -f /tmp/fetch_news_jobs.log
+              exit 0
+            fi
+            rm -f /tmp/fetch_news_jobs.log
+            exit "$EXIT_CODE"
+          fi
+
+          rm -f /tmp/fetch_news_jobs.log
